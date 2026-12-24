@@ -328,3 +328,23 @@ button:disabled {
   cursor: not-allowed;
 }
 
+
+#upgradeSection {
+  scroll-margin-top: 25px;
+}
+
+#upgradeMessage {
+  margin-top: 15px;
+  text-align: center;
+  color: #a8b6ca;
+  font-size: 14px;
+}
+
+#upgradeButton {
+  width: 100%;
+  margin-top: 15px;
+}
+
+#upgradeButton:disabled {
+  opacity: 0.5;
+}

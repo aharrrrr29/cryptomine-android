@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,7 +7,7 @@
 
   <title>CryptoMine</title>
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
@@ -23,14 +22,12 @@
       </div>
     </div>
 
-    <button type="button" class="profile" id="profileButton">
-      👤
-    </button>
+    <div class="profile">👤</div>
   </header>
 
   <main class="container">
 
-    <!-- AUTHENTICATION -->
+    <!-- AKUN -->
     <section class="section" id="authSection">
       <div class="section-heading">
         <h2>Akun CryptoMine</h2>
@@ -44,7 +41,6 @@
           type="text"
           placeholder="Nama pengguna"
           autocomplete="name"
-          style="width:100%;padding:13px;margin:12px 0;border-radius:8px;box-sizing:border-box;"
         >
 
         <input
@@ -52,22 +48,26 @@
           type="email"
           placeholder="Alamat email"
           autocomplete="email"
-          style="width:100%;padding:13px;margin:8px 0;border-radius:8px;box-sizing:border-box;"
         >
 
         <input
           id="password"
           type="password"
           placeholder="Password minimal 6 karakter"
-          autocomplete="new-password"
-          style="width:100%;padding:13px;margin:8px 0;border-radius:8px;box-sizing:border-box;"
+          autocomplete="current-password"
         >
 
-        <button type="button" id="registerButton" class="primary-btn">
+        <button
+          type="button"
+          id="registerButton"
+          class="primary-btn">
           DAFTAR
         </button>
 
-        <button type="button" id="loginButton" class="secondary-btn">
+        <button
+          type="button"
+          id="loginButton"
+          class="secondary-btn">
           LOGIN
         </button>
 
@@ -75,8 +75,7 @@
           type="button"
           id="logoutButton"
           class="secondary-btn"
-          hidden
-        >
+          hidden>
           LOGOUT
         </button>
 
@@ -89,11 +88,11 @@
     <!-- WELCOME -->
     <section class="welcome">
       <p>WELCOME BACK</p>
-      <h1>Halo, Miner! 👋</h1>
+      <h1 id="welcomeName">Halo, Miner! 👋</h1>
       <span>Siap mendapatkan koin hari ini?</span>
     </section>
 
-    <!-- BALANCE -->
+    <!-- SALDO -->
     <section class="balance-card">
 
       <div class="balance-heading">
@@ -109,7 +108,7 @@
 
         <div>
           <small>Mining Status</small>
-          <strong id="miningStatus">Belum aktif</strong>
+          <strong id="miningStatus">Belum login</strong>
         </div>
 
         <div>
@@ -120,19 +119,19 @@
       </div>
     </section>
 
-    <!-- STATISTICS -->
+    <!-- STATISTIK -->
     <section class="stats">
 
       <div class="stat-card">
         <span>💰</span>
         <small>Saldo Reward</small>
-        <h3 id="rewardBalance">Rp0</h3>
+        <h3 id="rewardBalance">0.0000 CMC</h3>
       </div>
 
       <div class="stat-card">
         <span>⚡</span>
         <small>Total Mining</small>
-        <h3 id="totalMining">0 CMC</h3>
+        <h3 id="totalMining">0.0000 CMC</h3>
       </div>
 
     </section>
@@ -164,102 +163,54 @@
         <button
           type="button"
           id="mineButton"
-          class="primary-btn"
-      
-        >
+          class="primary-btn">
           ⚡ MULAI MINING
         </button>
 
       </div>
     </section>
-    
-<!-- UPGRADE MINING MACHINE -->
-<section class="section" id="upgradeSection">
 
-  <div class="section-heading">
-    <h2>Upgrade Machine</h2>
-    <span>🚀</span>
-  </div>
+    <!-- UPGRADE -->
+    <section class="section" id="upgradeSection">
 
-  <div class="mining-card">
+      <div class="section-heading">
+        <h2>Upgrade Machine</h2>
+        <span>🚀</span>
+      </div>
 
-    <div class="machine">⚙️</div>
+      <div class="mining-card">
 
-    <h3>Mining Machine Upgrade</h3>
+        <div class="machine">⚙️</div>
 
-    <p>Tingkatkan kemampuan mesin mining Anda.</p>
+        <h3>Mining Machine Upgrade</h3>
 
-    <h2 id="machineLevel">Level 1</h2>
+        <p>Tingkatkan kemampuan mesin mining Anda.</p>
 
-    <p>
-      Kecepatan:
-      <strong id="machineRate">1 CMC/jam</strong>
-    </p>
+        <h1 id="machineLevel">Level 1</h1>
 
-    <p>
-      Biaya upgrade:
-      <strong id="upgradeCost">10 CMC</strong>
-    </p>
+        <p>
+          Kecepatan:
+          <strong id="machineRate">1 CMC/jam</strong>
+        </p>
 
-    <button
-      type="button"
-      id="upgradeButton"
-      class="primary-btn"
-    >
-      🚀 UPGRADE SEKARANG
-    </button>
+        <p>
+          Biaya upgrade:
+          <strong id="upgradeCost">10 CMC</strong>
+        </p>
 
-    <p id="upgradeMessage">
-      Mesin Anda berada di level 1.
-    </p>
+        <button
+          type="button"
+          id="upgradeButton"
+          class="primary-btn">
+          🚀 UPGRADE SEKARANG
+        </button>
 
-  </div>
+        <p id="upgradeMessage">
+          Saldo Anda: 0.0000 CMC
+        </p>
 
-</section>
-
-    
-<!-- UPGRADE SECTION -->
-
-<section class="section" id="upgradeSection">
-
-  <div class="section-heading">
-    <h2>Machine Upgrade</h2>
-    <span>🚀</span>
-  </div>
-
-  <div class="mining-card">
-
-    <h3>Upgrade Mining Machine</h3>
-
-    <p id="machineLevel">Level 1</p>
-
-    <p>
-      Kecepatan:
-      <strong id="machineRate">1 CMC/jam</strong>
-    </p>
-
-    <p>
-      Harga upgrade:
-      <strong id="upgradeCost">10 CMC</strong>
-    </p>
-
-    <p id="upgradeMessage">
-      Tingkatkan mesin untuk mendapatkan lebih banyak CMC.
-    </p>
-
-    <button
-      type="button"
-      id="upgradeButton"
-      class="primary-btn"
-    >
-      🚀 UPGRADE SEKARANG
-    </button>
-
-  </div>
-
-</section>
-
-
+      </div>
+    </section>
 
     <!-- DAILY REWARDS -->
     <section class="section" id="rewardsSection">
@@ -274,22 +225,22 @@
         <div>
           <h3>Daily Check-in</h3>
           <p>Bonus harian untuk miner aktif.</p>
+          <strong>+0.1000 CMC</strong>
         </div>
 
         <button
           type="button"
           id="checkinButton"
           class="secondary-btn"
-          disabled
-        >
+          disabled>
           Klaim
         </button>
 
       </div>
     </section>
 
-    <!-- MAIN MENU -->
-    <section class="section" id="mainMenu">
+    <!-- MENU UTAMA -->
+    <section class="section" id="menuSection">
 
       <div class="section-heading">
         <h2>Menu Utama</h2>
@@ -297,32 +248,32 @@
 
       <div class="menu-grid">
 
-        <button type="button" class="menu-item" id="menuMining">
+        <button class="menu-item" id="menuMining">
           ⛏️
           <small>Mining</small>
         </button>
 
-        <button type="button" class="menu-item" id="menuUpgrade">
+        <button class="menu-item" id="menuUpgrade">
           🚀
           <small>Upgrade</small>
         </button>
 
-        <button type="button" class="menu-item" id="menuMissions">
+        <button class="menu-item" id="menuMissions">
           🎯
           <small>Missions</small>
         </button>
 
-        <button type="button" class="menu-item" id="menuReferral">
+        <button class="menu-item" id="menuReferral">
           👥
           <small>Referral</small>
         </button>
 
-        <button type="button" class="menu-item" id="menuPremium">
+        <button class="menu-item" id="menuPremium">
           👑
           <small>Premium</small>
         </button>
 
-        <button type="button" class="menu-item" id="menuWallet">
+        <button class="menu-item" id="menuWallet">
           💳
           <small>Wallet</small>
         </button>
@@ -333,31 +284,29 @@
   </main>
 
   <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
 
-<nav class="bottom-nav">
+    <button type="button" id="navHome" class="active">
+      🏠
+      <small>Home</small>
+    </button>
 
-  <button id="navHome" class="active">
-    🏠
-    <small>Home</small>
-  </button>
+    <button type="button" id="navMining">
+      ⛏️
+      <small>Mining</small>
+    </button>
 
-  <button id="navMining">
-    ⛏️
-    <small>Mining</small>
-  </button>
+    <button type="button" id="navRewards">
+      🎁
+      <small>Rewards</small>
+    </button>
 
-  <button id="navRewards">
-    🎁
-    <small>Rewards</small>
-  </button>
+    <button type="button" id="navProfile">
+      👤
+      <small>Profile</small>
+    </button>
 
-  <button id="navProfile">
-    👤
-    <small>Profile</small>
-  </button>
-
-</nav>
-
+  </nav>
 
   <!-- JAVASCRIPT -->
   <script type="module" src="./app.js"></script>

@@ -8,11 +8,13 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
+
 import {
   doc,
   getDoc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // =====================================
@@ -47,9 +49,33 @@ const authMessage = getElement("authMessage");
 // KONFIGURASI
 // =====================================
 
+
 const MINING_DURATION = 60 * 60 * 1000;
-const MINING_RATE = 1;
 const CHECKIN_REWARD = 0.1;
+
+const MACHINE_RATES = {
+  1: 1,
+  2: 1.5,
+  3: 2,
+  4: 2.5,
+  5: 3
+};
+
+const UPGRADE_COSTS = {
+  1: 10,
+  2: 25,
+  3: 50,
+  4: 100
+};
+
+function getMiningRate(level = machineLevel) {
+  return MACHINE_RATES[level] || 1;
+}
+
+function getUpgradeCost(level = machineLevel) {
+  return UPGRADE_COSTS[level] || 0;
+}
+
 
 let coins = 0;
 let total = 0;
@@ -62,6 +88,10 @@ let mining = false;
 let startTime = 0;
 let miningInterval = null;
 let completionInProgress = false;
+
+let machineLevel = 1;
+let miningRateAtStart = 1;
+
 
 // =====================================
 // PESAN
@@ -143,6 +173,48 @@ function updateDashboard() {
     miningSpeed.textContent = "1 CMC/jam";
   }
 }
+
+function updateUpgradeDisplay() {
+  const levelElement = getElement("machineLevel");
+  const rateElement = getElement("machineRate");
+  const costElement = getElement("upgradeCost");
+  const button = getElement("upgradeButton");
+  const message = getElement("upgradeMessage");
+
+  const rate = getMiningRate();
+  const cost = getUpgradeCost();
+
+  if (levelElement) {
+    levelElement.textContent = "Level " + machineLevel;
+  }
+
+  if (rateElement) {
+    rateElement.textContent = rate + " CMC/jam";
+  }
+
+  if (costElement) {
+    costElement.textContent =
+      cost > 0 ? cost + " CMC" : "LEVEL MAKSIMUM";
+  }
+
+  if (button) {
+    button.disabled =
+      !currentUser || machineLevel >= 5;
+
+    button.textContent =
+      machineLevel >= 5
+        ? "LEVEL MAKSIMUM"
+        : "🚀 UPGRADE SEKARANG";
+  }
+
+  if (message) {
+    message.textContent =
+      machineLevel >= 5
+        ? "Mesin mencapai level maksimum!"
+        : "Saldo Anda: " + coins.toFixed(4) + " CMC";
+  }
+}
+
 
 // =====================================
 // DATABASE

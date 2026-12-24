@@ -1,12 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080d18">
-
   <title>CryptoMine</title>
-
   <link rel="stylesheet" href="./style.css">
 </head>
 
@@ -21,7 +20,6 @@
         <small>MINING ECOSYSTEM</small>
       </div>
     </div>
-
     <div class="profile">👤</div>
   </header>
 
@@ -37,39 +35,25 @@
         <h3 id="authTitle">Daftar Akun</h3>
 
         <input id="displayName" type="text"
-          placeholder="Nama pengguna"
-          autocomplete="name">
+          placeholder="Nama pengguna" autocomplete="name">
 
         <input id="email" type="email"
-          placeholder="Alamat email"
-          autocomplete="email">
+          placeholder="Alamat email" autocomplete="email">
 
         <input id="password" type="password"
           placeholder="Password minimal 6 karakter"
           autocomplete="current-password">
 
-        <input id="referralInput" type="text"
-          placeholder="Kode referral teman (opsional)"
-          autocomplete="off">
-
         <button type="button" id="registerButton"
-          class="primary-btn">
-          DAFTAR
-        </button>
+          class="primary-btn">DAFTAR</button>
 
         <button type="button" id="loginButton"
-          class="secondary-btn">
-          LOGIN
-        </button>
+          class="secondary-btn">LOGIN</button>
 
         <button type="button" id="logoutButton"
-          class="secondary-btn" hidden>
-          LOGOUT
-        </button>
+          class="secondary-btn" hidden>LOGOUT</button>
 
-        <p id="authMessage">
-          Silakan daftar atau login.
-        </p>
+        <p id="authMessage">Silakan daftar atau login.</p>
       </div>
     </section>
 
@@ -82,14 +66,12 @@
 
     <!-- SALDO -->
     <section class="balance-card">
-
       <div class="balance-heading">
         <span>Total CryptoCoin</span>
         <span class="live">● LIVE</span>
       </div>
 
       <h1 id="coinBalance">0.0000</h1>
-
       <p>CMC • Virtual Coin</p>
 
       <div class="balance-footer">
@@ -97,18 +79,15 @@
           <small>Mining Status</small>
           <strong id="miningStatus">Belum login</strong>
         </div>
-
         <div>
           <small>Mining Speed</small>
           <strong id="miningSpeed">1 CMC/jam</strong>
         </div>
       </div>
-
     </section>
 
     <!-- STATISTIK -->
     <section class="stats">
-
       <div class="stat-card">
         <span>💰</span>
         <small>Saldo Reward</small>
@@ -120,103 +99,73 @@
         <small>Total Mining</small>
         <h3 id="totalMining">0.0000 CMC</h3>
       </div>
-
     </section>
 
     <!-- MINING CENTER -->
     <section class="section" id="miningSection">
-
       <div class="section-heading">
         <h2>Mining Center</h2>
         <span>⛏️</span>
       </div>
 
       <div class="mining-card">
-
         <div class="machine">🖥️</div>
-
         <h3>Basic Mining Machine</h3>
-
         <p>Mesin virtual CryptoMine</p>
 
         <div class="progress">
           <div id="miningProgress"></div>
         </div>
 
-        <p id="miningTimer">
-          Siap untuk memulai mining
-        </p>
+        <p id="miningTimer">Siap untuk memulai mining</p>
 
         <button type="button" id="mineButton"
-          class="primary-btn">
-          ⚡ MULAI MINING
-        </button>
-
+          class="primary-btn">⚡ MULAI MINING</button>
       </div>
     </section>
 
     <!-- UPGRADE MACHINE -->
     <section class="section" id="upgradeSection">
-
       <div class="section-heading">
         <h2>Upgrade Machine</h2>
         <span>🚀</span>
       </div>
 
       <div class="mining-card">
-
         <div class="machine">⚙️</div>
-
         <h3>Mining Machine Upgrade</h3>
-
         <p>Tingkatkan kemampuan mesin mining Anda.</p>
 
         <h1 id="machineLevel">Level 1</h1>
 
-        <p>
-          Kecepatan:
+        <p>Kecepatan:
           <strong id="machineRate">1 CMC/jam</strong>
         </p>
 
-        <p>
-          Biaya upgrade:
+        <p>Biaya upgrade:
           <strong id="upgradeCost">10 CMC</strong>
         </p>
 
         <button type="button" id="upgradeButton"
-          class="primary-btn">
-          🚀 UPGRADE SEKARANG
-        </button>
+          class="primary-btn">🚀 UPGRADE SEKARANG</button>
 
-        <p id="upgradeMessage">
-          Saldo Anda: 0.0000 CMC
-        </p>
+        <p id="upgradeMessage">Saldo Anda: 0.0000 CMC</p>
 
-        <!-- DAFTAR LEVEL MESIN -->
         <hr>
-
         <h3>Daftar Level Mesin</h3>
-
-        <p>
-          Tingkatkan mesin untuk mendapatkan
-          kecepatan mining lebih tinggi.
-        </p>
-
+        <p>Tingkatkan mesin untuk mendapatkan kecepatan mining lebih tinggi.</p>
         <div id="machineLevelList"></div>
-
       </div>
     </section>
 
     <!-- DAILY REWARDS -->
     <section class="section" id="rewardsSection">
-
       <div class="section-heading">
         <h2>Daily Rewards</h2>
         <span>🎁</span>
       </div>
 
       <div class="reward-card">
-
         <div>
           <h3>Daily Check-in</h3>
           <p>Bonus harian untuk miner aktif.</p>
@@ -224,214 +173,107 @@
         </div>
 
         <button type="button" id="checkinButton"
-          class="secondary-btn" disabled>
-          Klaim
-        </button>
-
+          class="secondary-btn" disabled>Klaim</button>
       </div>
     </section>
 
     <!-- DAILY MISSIONS -->
     <section class="section" id="missionsSection">
-
       <div class="section-heading">
         <h2>Daily Missions</h2>
         <span>🎯</span>
       </div>
 
       <div class="mining-card">
-
         <div class="machine">📅</div>
-
         <h3>Misi Login Harian</h3>
-
         <p>Login setiap hari dan dapatkan hadiah.</p>
-
         <strong>+0.0500 CMC</strong>
 
         <button type="button" id="loginMissionButton"
-          class="primary-btn" disabled>
-          KLAIM MISI
-        </button>
+          class="primary-btn" disabled>KLAIM MISI</button>
 
-        <p id="loginMissionStatus">
-          Silakan login terlebih dahulu.
-        </p>
-
+        <p id="loginMissionStatus">Silakan login terlebih dahulu.</p>
       </div>
 
       <div class="mining-card">
-
         <div class="machine">⛏️</div>
-
         <h3>Misi Selesaikan Mining</h3>
-
-        <p>
-          Selesaikan satu sesi mining untuk
-          mendapatkan hadiah.
-        </p>
-
+        <p>Selesaikan satu sesi mining untuk mendapatkan hadiah.</p>
         <strong>+0.2000 CMC</strong>
 
         <button type="button" id="miningMissionButton"
-          class="primary-btn" disabled>
-          KLAIM MISI
-        </button>
+          class="primary-btn" disabled>KLAIM MISI</button>
 
-        <p id="miningMissionStatus">
-          Selesaikan mining terlebih dahulu.
-        </p>
-
-      </div>
-    </section>
-
-    <!-- REFERRAL -->
-    <section class="section" id="referralSection">
-
-      <div class="section-heading">
-        <h2>Referral Program</h2>
-        <span>👥</span>
-      </div>
-
-      <div class="mining-card">
-
-        <div class="machine">🤝</div>
-
-        <h3>Undang Teman</h3>
-
-        <p>
-          Bagikan kode referral Anda kepada teman
-          untuk mengundang mereka bergabung.
-        </p>
-
-        <p>Kode referral Anda:</p>
-
-        <h2 id="referralCode">Memuat kode...</h2>
-
-        <button type="button" id="copyReferralButton"
-          class="primary-btn" disabled>
-          SALIN KODE REFERRAL
-        </button>
-
-        <p id="referralMessage">
-          Login untuk melihat kode referral.
-        </p>
-
-        <hr>
-
-        <h3>Informasi Referral</h3>
-
-        <p>
-          Hadiah referral akan diberikan setelah
-          undangan berhasil divalidasi.
-        </p>
-
-        <p id="referralCount">
-          Total teman yang diundang: 0
-        </p>
-
+        <p id="miningMissionStatus">Selesaikan mining terlebih dahulu.</p>
       </div>
     </section>
 
     <!-- RIWAYAT TRANSAKSI -->
     <section class="section" id="historySection">
-
       <div class="section-heading">
         <h2>Riwayat Transaksi</h2>
         <span>📜</span>
       </div>
 
       <div class="mining-card">
-
         <h3>Aktivitas Terbaru</h3>
-
-        <p>
-          Catatan aktivitas saldo CryptoMine Anda.
-        </p>
+        <p>Catatan aktivitas saldo CryptoMine Anda.</p>
 
         <div id="transactionHistoryList">
-
-          <p id="transactionEmpty">
-            Belum ada riwayat transaksi.
-          </p>
-
+          <p id="transactionEmpty">Belum ada riwayat transaksi.</p>
         </div>
-
       </div>
     </section>
 
     <!-- PROFIL -->
     <section class="section" id="profileSection">
-
       <div class="section-heading">
         <h2>Profil Pengguna</h2>
         <span>👤</span>
       </div>
 
       <div class="mining-card">
-
         <div class="machine">👤</div>
-
         <h3 id="profileName">Nama pengguna</h3>
 
         <p>Email:</p>
         <strong id="profileEmail">Belum login</strong>
 
         <hr>
-
         <p>ID Pengguna:</p>
         <small id="profileUid">Belum login</small>
 
         <p>Akun CryptoMine Anda.</p>
-
       </div>
     </section>
 
     <!-- MENU UTAMA -->
     <section class="section" id="menuSection">
-
       <div class="section-heading">
         <h2>Menu Utama</h2>
       </div>
 
       <div class="menu-grid">
-
-        <button type="button"
-          class="menu-item" id="menuMining">
-          ⛏️
-          <small>Mining</small>
+        <button type="button" class="menu-item" id="menuMining">
+          ⛏️ <small>Mining</small>
         </button>
 
-        <button type="button"
-          class="menu-item" id="menuUpgrade">
-          🚀
-          <small>Upgrade</small>
+        <button type="button" class="menu-item" id="menuUpgrade">
+          🚀 <small>Upgrade</small>
         </button>
 
-        <button type="button"
-          class="menu-item" id="menuMissions">
-          🎯
-          <small>Missions</small>
+        <button type="button" class="menu-item" id="menuMissions">
+          🎯 <small>Missions</small>
         </button>
 
-        <button type="button"
-          class="menu-item" id="menuReferral">
-          👥
-          <small>Referral</small>
+        <button type="button" class="menu-item" id="menuPremium">
+          👑 <small>Premium</small>
         </button>
 
-        <button type="button"
-          class="menu-item" id="menuPremium">
-          👑
-          <small>Premium</small>
+        <button type="button" class="menu-item" id="menuWallet">
+          💳 <small>Wallet</small>
         </button>
-
-        <button type="button"
-          class="menu-item" id="menuWallet">
-          💳
-          <small>Wallet</small>
-        </button>
-
       </div>
     </section>
 
@@ -439,28 +281,21 @@
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-
-    <button type="button"
-      id="navHome" class="active">
-      🏠
-      <small>Home</small>
+    <button type="button" id="navHome" class="active">
+      🏠 <small>Home</small>
     </button>
 
     <button type="button" id="navMining">
-      ⛏️
-      <small>Mining</small>
+      ⛏️ <small>Mining</small>
     </button>
 
     <button type="button" id="navRewards">
-      🎁
-      <small>Rewards</small>
+      🎁 <small>Rewards</small>
     </button>
 
     <button type="button" id="navProfile">
-      👤
-      <small>Profile</small>
+      👤 <small>Profile</small>
     </button>
-
   </nav>
 
   <!-- JAVASCRIPT -->

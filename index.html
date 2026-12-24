@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -55,6 +56,14 @@
           type="password"
           placeholder="Password minimal 6 karakter"
           autocomplete="current-password"
+        >
+
+        <!-- KODE REFERRAL SAAT PENDAFTARAN -->
+        <input
+          id="referralInput"
+          type="text"
+          placeholder="Kode referral teman (opsional)"
+          autocomplete="off"
         >
 
         <button
@@ -239,6 +248,120 @@
       </div>
     </section>
 
+    <!-- DAILY MISSIONS -->
+    <section class="section" id="missionsSection">
+
+      <div class="section-heading">
+        <h2>Daily Missions</h2>
+        <span>🎯</span>
+      </div>
+
+      <!-- MISI LOGIN -->
+      <div class="mining-card">
+
+        <div class="machine">📅</div>
+
+        <h3>Misi Login Harian</h3>
+
+        <p>Login setiap hari dan dapatkan hadiah.</p>
+
+        <strong>+0.0500 CMC</strong>
+
+        <button
+          type="button"
+          id="loginMissionButton"
+          class="primary-btn"
+          disabled>
+          KLAIM MISI
+        </button>
+
+        <p id="loginMissionStatus">
+          Silakan login terlebih dahulu.
+        </p>
+
+      </div>
+
+      <!-- MISI MINING -->
+      <div class="mining-card">
+
+        <div class="machine">⛏️</div>
+
+        <h3>Misi Selesaikan Mining</h3>
+
+        <p>Selesaikan satu sesi mining untuk mendapatkan hadiah.</p>
+
+        <strong>+0.2000 CMC</strong>
+
+        <button
+          type="button"
+          id="miningMissionButton"
+          class="primary-btn"
+          disabled>
+          KLAIM MISI
+        </button>
+
+        <p id="miningMissionStatus">
+          Selesaikan mining terlebih dahulu.
+        </p>
+
+      </div>
+
+    </section>
+
+    <!-- REFERRAL PROGRAM -->
+    <section class="section" id="referralSection">
+
+      <div class="section-heading">
+        <h2>Referral Program</h2>
+        <span>👥</span>
+      </div>
+
+      <div class="mining-card">
+
+        <div class="machine">🤝</div>
+
+        <h3>Undang Teman</h3>
+
+        <p>
+          Bagikan kode referral Anda kepada teman
+          untuk mengundang mereka bergabung.
+        </p>
+
+        <p>Kode referral Anda:</p>
+
+        <h2 id="referralCode">
+          Memuat kode...
+        </h2>
+
+        <button
+          type="button"
+          id="copyReferralButton"
+          class="primary-btn"
+          disabled>
+          SALIN KODE REFERRAL
+        </button>
+
+        <p id="referralMessage">
+          Login untuk melihat kode referral.
+        </p>
+
+        <hr>
+
+        <h3>Informasi Referral</h3>
+
+        <p>
+          Hadiah referral akan diberikan setelah
+          undangan berhasil divalidasi.
+        </p>
+
+        <p id="referralCount">
+          Total teman yang diundang: 0
+        </p>
+
+      </div>
+
+    </section>
+
     <!-- MENU UTAMA -->
     <section class="section" id="menuSection">
 
@@ -248,32 +371,50 @@
 
       <div class="menu-grid">
 
-        <button class="menu-item" id="menuMining">
+        <button
+          type="button"
+          class="menu-item"
+          id="menuMining">
           ⛏️
           <small>Mining</small>
         </button>
 
-        <button class="menu-item" id="menuUpgrade">
+        <button
+          type="button"
+          class="menu-item"
+          id="menuUpgrade">
           🚀
           <small>Upgrade</small>
         </button>
 
-        <button class="menu-item" id="menuMissions">
+        <button
+          type="button"
+          class="menu-item"
+          id="menuMissions">
           🎯
           <small>Missions</small>
         </button>
 
-        <button class="menu-item" id="menuReferral">
+        <button
+          type="button"
+          class="menu-item"
+          id="menuReferral">
           👥
           <small>Referral</small>
         </button>
 
-        <button class="menu-item" id="menuPremium">
+        <button
+          type="button"
+          class="menu-item"
+          id="menuPremium">
           👑
           <small>Premium</small>
         </button>
 
-        <button class="menu-item" id="menuWallet">
+        <button
+          type="button"
+          class="menu-item"
+          id="menuWallet">
           💳
           <small>Wallet</small>
         </button>
@@ -286,22 +427,31 @@
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
 
-    <button type="button" id="navHome" class="active">
+    <button
+      type="button"
+      id="navHome"
+      class="active">
       🏠
       <small>Home</small>
     </button>
 
-    <button type="button" id="navMining">
+    <button
+      type="button"
+      id="navMining">
       ⛏️
       <small>Mining</small>
     </button>
 
-    <button type="button" id="navRewards">
+    <button
+      type="button"
+      id="navRewards">
       🎁
       <small>Rewards</small>
     </button>
 
-    <button type="button" id="navProfile">
+    <button
+      type="button"
+      id="navProfile">
       👤
       <small>Profile</small>
     </button>

@@ -1,4 +1,3 @@
-
 import { auth, db } from "./firebase.js";
 
 import {
@@ -10,7 +9,9 @@ import {
 
 import {
   doc,
+  getDoc,
   setDoc,
+  updateDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -52,24 +53,84 @@ let mining = false;
 let startTime = 0;
 let miningInterval = null;
 let lastCheckin = "";
+let currentUser = null;
 
 const miningDuration = 60 * 60 * 1000;
 const miningRate = 1;
 
+function setAuthMessage(text) {
+  if (authMessage) {
+    authMessage.textContent = text;
+  }
+}
+
 function updateDashboard() {
   if (coinBalance) coinBalance.textContent = coins.toFixed(4);
   if (rewardBalance) {
-    rewardBalance.textContent =
-      "Rp" + reward.toLocaleString("id-ID");
+    rewardBalance.textContent = "Rp" + reward.toLocaleString("id-ID");
   }
   if (totalMining) {
     totalMining.textContent = total.toFixed(4) + " CMC";
   }
 }
 
+function stopMining(statusText = "Idle", timerText = "") {
+  if (miningInterval !== null) {
+    clearInterval(miningInterval);
+    miningInterval = null;
+  }
+  mining = false;
+  startTime = 0;
+
+  if (miningStatus) miningStatus.textContent = statusText;
+  if (timerText && miningTimer) miningTimer.textContent = timerText;
+  if (miningProgress) miningProgress.style.width = "0%";
+  if (mineButton) {
+    mineButton.textContent = "MULAI MINING";
+    mineButton.disabled = false;
+  }
+}
+
+async function syncUserStats() {
+  if (!currentUser) return;
+  try {
+    await updateDoc(doc(db, "users", currentUser.uid), {
+      coins,
+      totalMining: total,
+      reward,
+      lastCheckin,
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    console.error("Gagal sinkronisasi data user:", error);
+  }
+}
+
+async function loadUserStats(uid) {
+  try {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (snap.exists()) {
+      const data = snap.data();
+      coins = Number(data.coins) || 0;
+      total = Number(data.totalMining) || 0;
+      reward = Number(data.reward) || 0;
+      lastCheckin = typeof data.lastCheckin === "string" ? data.lastCheckin : "";
+    } else {
+      coins = 0;
+      total = 0;
+      reward = 0;
+      lastCheckin = "";
+    }
+  } catch (error) {
+    console.error("Gagal memuat data user:", error);
+  }
+  updateDashboard();
+}
+
 function startMining() {
   if (mining) return;
 
+  stopMining();
   mining = true;
   startTime = Date.now();
 
@@ -79,30 +140,20 @@ function startMining() {
     mineButton.disabled = true;
   }
 
-  miningInterval = setInterval(() => {
+  miningInterval = setInterval(async () => {
     const elapsed = Date.now() - startTime;
-    const progress = Math.min(
-      elapsed / miningDuration * 100,
-      100
-    );
+    const progress = Math.min((elapsed / miningDuration) * 100, 100);
 
     if (miningProgress) {
       miningProgress.style.width = progress + "%";
     }
 
-    const remaining = Math.max(
-      0,
-      miningDuration - elapsed
-    );
-
+    const remaining = Math.max(0, miningDuration - elapsed);
     const minutes = Math.floor(remaining / 60000);
-    const seconds = Math.floor(
-      (remaining % 60000) / 1000
-    );
+    const seconds = Math.floor((remaining % 60000) / 1000);
 
     if (miningTimer) {
-      miningTimer.textContent =
-        "Sisa waktu: " + minutes + "m " + seconds + "s";
+      miningTimer.textContent = `Sisa waktu: ${minutes}m ${seconds}s`;
     }
 
     if (elapsed >= miningDuration) {
@@ -110,23 +161,20 @@ function startMining() {
       total += miningRate;
 
       clearInterval(miningInterval);
+      miningInterval = null;
       mining = false;
 
-      if (miningStatus) {
-        miningStatus.textContent = "Selesai";
-      }
-
+      if (miningStatus) miningStatus.textContent = "Selesai";
       if (miningTimer) {
-        miningTimer.textContent =
-          "Mining selesai! 1 CMC diperoleh.";
+        miningTimer.textContent = "Mining selesai! 1 CMC diperoleh.";
       }
-
       if (mineButton) {
         mineButton.textContent = "MULAI MINING LAGI";
         mineButton.disabled = false;
       }
 
       updateDashboard();
+      await syncUserStats();
     }
   }, 1000);
 }
@@ -136,7 +184,7 @@ if (mineButton) {
 }
 
 if (checkinButton) {
-  checkinButton.addEventListener("click", () => {
+  checkinButton.addEventListener("click", async () => {
     const today = new Date().toDateString();
 
     if (lastCheckin === today) {
@@ -148,6 +196,7 @@ if (checkinButton) {
     lastCheckin = today;
 
     updateDashboard();
+    await syncUserStats();
 
     alert("Berhasil! Kamu mendapatkan 0.1 CMC.");
   });
@@ -158,29 +207,21 @@ if (checkinButton) {
 // =================================
 
 function showError(error) {
+  const code = error?.code || "";
   const messages = {
-    "auth/email-already-in-use":
-      "Email sudah digunakan.",
-    "auth/invalid-email":
-      "Format email tidak valid.",
-    "auth/weak-password":
-      "Password terlalu lemah. Gunakan minimal 6 karakter.",
-    "auth/invalid-credential":
-      "Email atau password salah.",
-    "auth/user-disabled":
-      "Akun ini dinonaktifkan.",
-    "auth/operation-not-allowed":
-      "Aktifkan Email/Password di Firebase Authentication.",
-    "permission-denied":
-      "Akses database ditolak. Periksa Firestore Rules."
+    "auth/email-already-in-use": "Email sudah digunakan.",
+    "auth/invalid-email": "Format email tidak valid.",
+    "auth/weak-password": "Password terlalu lemah. Gunakan minimal 6 karakter.",
+    "auth/invalid-credential": "Email atau password salah.",
+    "auth/user-disabled": "Akun ini dinonaktifkan.",
+    "auth/operation-not-allowed": "Aktifkan Email/Password di Firebase Authentication.",
+    "permission-denied": "Akses database ditolak. Periksa Firestore Rules."
   };
 
-  const message =
-    messages[error.code] ||
-    "Terjadi kesalahan: " + error.message;
+  const fallback = error?.message || "Kesalahan tidak diketahui.";
+  const message = messages[code] || "Terjadi kesalahan: " + fallback;
 
-  if (authMessage) authMessage.textContent = message;
-
+  setAuthMessage(message);
   console.error(error);
 }
 
@@ -190,48 +231,39 @@ function showError(error) {
 
 if (registerButton) {
   registerButton.addEventListener("click", async () => {
-    const name = displayNameInput.value.trim();
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
+    const name = displayNameInput?.value.trim() || "";
+    const email = emailInput?.value.trim() || "";
+    const password = passwordInput?.value || "";
 
     if (!name || !email || !password) {
-      authMessage.textContent =
-        "Lengkapi nama, email, dan password.";
+      setAuthMessage("Lengkapi nama, email, dan password.");
       return;
     }
 
     if (password.length < 6) {
-      authMessage.textContent =
-        "Password minimal 6 karakter.";
+      setAuthMessage("Password minimal 6 karakter.");
       return;
     }
 
     registerButton.disabled = true;
-    authMessage.textContent = "Membuat akun...";
+    setAuthMessage("Membuat akun...");
 
     try {
-      const result =
-        await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+      const result = await createUserWithEmailAndPassword(auth, email, password);
 
-      await setDoc(
-        doc(db, "users", result.user.uid),
-        {
-          uid: result.user.uid,
-          email: result.user.email,
-          displayName: name,
-          createdAt: serverTimestamp()
-        }
-      );
+      await setDoc(doc(db, "users", result.user.uid), {
+        uid: result.user.uid,
+        email: result.user.email,
+        displayName: name,
+        coins: 0,
+        totalMining: 0,
+        reward: 0,
+        lastCheckin: "",
+        createdAt: serverTimestamp()
+      });
 
-      authMessage.textContent =
-        "Pendaftaran berhasil! Selamat datang di CryptoMine.";
-
-      passwordInput.value = "";
-
+      if (passwordInput) passwordInput.value = "";
+      setAuthMessage("Pendaftaran berhasil! Selamat datang di CryptoMine.");
     } catch (error) {
       showError(error);
     } finally {
@@ -246,30 +278,21 @@ if (registerButton) {
 
 if (loginButton) {
   loginButton.addEventListener("click", async () => {
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
+    const email = emailInput?.value.trim() || "";
+    const password = passwordInput?.value || "";
 
     if (!email || !password) {
-      authMessage.textContent =
-        "Masukkan email dan password.";
+      setAuthMessage("Masukkan email dan password.");
       return;
     }
 
     loginButton.disabled = true;
-    authMessage.textContent = "Sedang login...";
+    setAuthMessage("Sedang login...");
 
     try {
-      await signInWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-
-      authMessage.textContent =
-        "Login berhasil! Selamat datang kembali.";
-
-      passwordInput.value = "";
-
+      await signInWithEmailAndPassword(auth, email, password);
+      if (passwordInput) passwordInput.value = "";
+      setAuthMessage("Login berhasil! Selamat datang kembali.");
     } catch (error) {
       showError(error);
     } finally {
@@ -284,14 +307,15 @@ if (loginButton) {
 
 if (logoutButton) {
   logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
     try {
+      stopMining("Idle", "");
       await signOut(auth);
-
-      authMessage.textContent =
-        "Kamu berhasil logout.";
-
+      setAuthMessage("Kamu berhasil logout.");
     } catch (error) {
       showError(error);
+    } finally {
+      logoutButton.disabled = false;
     }
   });
 }
@@ -300,34 +324,32 @@ if (logoutButton) {
 // STATUS LOGIN OTOMATIS
 // =================================
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+
   if (user) {
-    if (authMessage) {
-      authMessage.textContent =
-        "Login sebagai: " + user.email;
-    }
+    setAuthMessage("Login sebagai: " + (user.email || user.uid));
 
     if (registerButton) registerButton.hidden = true;
     if (loginButton) loginButton.hidden = true;
     if (logoutButton) logoutButton.hidden = false;
+    if (displayNameInput) displayNameInput.hidden = true;
 
-    if (displayNameInput) {
-      displayNameInput.hidden = true;
-    }
-
+    await loadUserStats(user.uid);
   } else {
-    if (authMessage) {
-      authMessage.textContent =
-        "Silakan daftar atau login.";
-    }
+    stopMining("Idle", "");
+    coins = 0;
+    total = 0;
+    reward = 0;
+    lastCheckin = "";
+    updateDashboard();
+
+    setAuthMessage("Silakan daftar atau login.");
 
     if (registerButton) registerButton.hidden = false;
     if (loginButton) loginButton.hidden = false;
     if (logoutButton) logoutButton.hidden = true;
-
-    if (displayNameInput) {
-      displayNameInput.hidden = false;
-    }
+    if (displayNameInput) displayNameInput.hidden = false;
   }
 });
 

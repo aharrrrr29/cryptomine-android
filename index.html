@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d18">
+  <title>CryptoMine</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">₿</div>
+      <div>
+        <h2>CryptoMine</h2>
+        <small>MINING ECOSYSTEM</small>
+      </div>
+    </div>
+    <div class="profile">👤</div>
+  </header>
+
+  <main class="container">
+
+    <section class="welcome">
+      <p>WELCOME BACK</p>
+      <h1>Halo, Miner! 👋</h1>
+      <span>Siap mendapatkan koin hari ini?</span>
+    </section>
+
+    <section class="balance-card">
+      <div class="balance-heading">
+        <span>Total CryptoCoin</span>
+        <span class="live">● LIVE</span>
+      </div>
+      <h1 id="coinBalance">0.0000</h1>
+      <p>CMC • Virtual Coin</p>
+      <div class="balance-footer">
+        <div>
+          <small>Mining Status</small>
+          <strong id="miningStatus">Belum aktif</strong>
+        </div>
+        <div>
+          <small>Mining Speed</small>
+          <strong id="miningSpeed">1 CMC/jam</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat-card">
+        <span>💰</span>
+        <small>Saldo Reward</small>
+        <h3 id="rewardBalance">Rp0</h3>
+      </div>
+      <div class="stat-card">
+        <span>⚡</span>
+        <small>Total Mining</small>
+        <h3 id="totalMining">0 CMC</h3>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Mining Center</h2>
+        <span>⛏️</span>
+      </div>
+
+      <div class="mining-card">
+        <div class="machine">🖥️</div>
+        <h3>Basic Mining Machine</h3>
+        <p>Mesin virtual CryptoMine</p>
+        <div class="progress">
+          <div id="miningProgress"></div>
+        </div>
+        <p id="miningTimer">Siap untuk memulai mining</p>
+        <button id="mineButton" class="primary-btn">
+          ⚡ MULAI MINING
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Daily Rewards</h2>
+        <span>🎁</span>
+      </div>
+      <div class="reward-card">
+        <div>
+          <h3>Daily Check-in</h3>
+          <p>Bonus harian untuk miner aktif.</p>
+        </div>
+        <button id="checkinButton" class="secondary-btn">
+          Klaim
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-heading">
+        <h2>Menu Utama</h2>
+      </div>
+      <div class="menu-grid">
+        <div class="menu-item">⛏️<small>Mining</small></div>
+        <div class="menu-item">🚀<small>Upgrade</small></div>
+        <div class="menu-item">🎯<small>Missions</small></div>
+        <div class="menu-item">👥<small>Referral</small></div>
+        <div class="menu-item">👑<small>Premium</small></div>
+        <div class="menu-item">💳<small>Wallet</small></div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="active">🏠<small>Home</small></div>
+    <div>⛏️<small>Mining</small></div>
+    <div>🎁<small>Rewards</small></div>
+    <div>👤<small>Profile</small></div>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

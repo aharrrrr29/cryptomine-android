@@ -5,11 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080d18">
+
   <title>CryptoMine</title>
+
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
+  <!-- HEADER -->
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">₿</div>
@@ -18,159 +22,255 @@
         <small>MINING ECOSYSTEM</small>
       </div>
     </div>
-    <div class="profile">👤</div>
+
+    <button type="button" class="profile" id="profileButton">
+      👤
+    </button>
   </header>
 
   <main class="container">
-    
-<section class="section" id="authSection">
-  <div class="section-heading">
-    <h2>Akun CryptoMine</h2>
-  </div>
 
-  <div class="mining-card">
-    <h3 id="authTitle">Daftar Akun</h3>
+    <!-- AUTHENTICATION -->
+    <section class="section" id="authSection">
+      <div class="section-heading">
+        <h2>Akun CryptoMine</h2>
+      </div>
 
-    <input
-      id="displayName"
-      type="text"
-      placeholder="Nama pengguna"
-      autocomplete="name"
-      style="width:100%;padding:13px;margin:12px 0;border-radius:8px;"
-    >
+      <div class="mining-card">
+        <h3 id="authTitle">Daftar Akun</h3>
 
-    <input
-      id="email"
-      type="email"
-      placeholder="Alamat email"
-      autocomplete="email"
-      style="width:100%;padding:13px;margin:8px 0;border-radius:8px;"
-    >
+        <input
+          id="displayName"
+          type="text"
+          placeholder="Nama pengguna"
+          autocomplete="name"
+          style="width:100%;padding:13px;margin:12px 0;border-radius:8px;box-sizing:border-box;"
+        >
 
-    <input
-      id="password"
-      type="password"
-      placeholder="Password minimal 6 karakter"
-      autocomplete="new-password"
-      style="width:100%;padding:13px;margin:8px 0;border-radius:8px;"
-    >
+        <input
+          id="email"
+          type="email"
+          placeholder="Alamat email"
+          autocomplete="email"
+          style="width:100%;padding:13px;margin:8px 0;border-radius:8px;box-sizing:border-box;"
+        >
 
-    <button id="registerButton" class="primary-btn">
-      DAFTAR
-    </button>
+        <input
+          id="password"
+          type="password"
+          placeholder="Password minimal 6 karakter"
+          autocomplete="new-password"
+          style="width:100%;padding:13px;margin:8px 0;border-radius:8px;box-sizing:border-box;"
+        >
 
-    <button id="loginButton" class="secondary-btn">
-      LOGIN
-    </button>
+        <button type="button" id="registerButton" class="primary-btn">
+          DAFTAR
+        </button>
 
-    <button id="logoutButton" class="secondary-btn" hidden>
-      LOGOUT
-    </button>
+        <button type="button" id="loginButton" class="secondary-btn">
+          LOGIN
+        </button>
 
-    <p id="authMessage" style="margin-top:15px;">
-      Silakan daftar atau login.
-    </p>
-  </div>
-</section>
+        <button
+          type="button"
+          id="logoutButton"
+          class="secondary-btn"
+          hidden
+        >
+          LOGOUT
+        </button>
 
+        <p id="authMessage">
+          Silakan daftar atau login.
+        </p>
+      </div>
+    </section>
 
+    <!-- WELCOME -->
     <section class="welcome">
       <p>WELCOME BACK</p>
       <h1>Halo, Miner! 👋</h1>
       <span>Siap mendapatkan koin hari ini?</span>
     </section>
 
+    <!-- BALANCE -->
     <section class="balance-card">
+
       <div class="balance-heading">
         <span>Total CryptoCoin</span>
         <span class="live">● LIVE</span>
       </div>
+
       <h1 id="coinBalance">0.0000</h1>
+
       <p>CMC • Virtual Coin</p>
+
       <div class="balance-footer">
+
         <div>
           <small>Mining Status</small>
           <strong id="miningStatus">Belum aktif</strong>
         </div>
+
         <div>
           <small>Mining Speed</small>
           <strong id="miningSpeed">1 CMC/jam</strong>
         </div>
+
       </div>
     </section>
 
+    <!-- STATISTICS -->
     <section class="stats">
+
       <div class="stat-card">
         <span>💰</span>
         <small>Saldo Reward</small>
         <h3 id="rewardBalance">Rp0</h3>
       </div>
+
       <div class="stat-card">
         <span>⚡</span>
         <small>Total Mining</small>
         <h3 id="totalMining">0 CMC</h3>
       </div>
+
     </section>
 
-    <section class="section">
+    <!-- MINING CENTER -->
+    <section class="section" id="miningSection">
+
       <div class="section-heading">
         <h2>Mining Center</h2>
         <span>⛏️</span>
       </div>
 
       <div class="mining-card">
+
         <div class="machine">🖥️</div>
+
         <h3>Basic Mining Machine</h3>
+
         <p>Mesin virtual CryptoMine</p>
+
         <div class="progress">
           <div id="miningProgress"></div>
         </div>
-        <p id="miningTimer">Siap untuk memulai mining</p>
-        <button id="mineButton" class="primary-btn">
+
+        <p id="miningTimer">
+          Siap untuk memulai mining
+        </p>
+
+        <button
+          type="button"
+          id="mineButton"
+          class="primary-btn"
+          disabled
+        >
           ⚡ MULAI MINING
         </button>
+
       </div>
     </section>
 
-    <section class="section">
+    <!-- DAILY REWARDS -->
+    <section class="section" id="rewardsSection">
+
       <div class="section-heading">
         <h2>Daily Rewards</h2>
         <span>🎁</span>
       </div>
+
       <div class="reward-card">
+
         <div>
           <h3>Daily Check-in</h3>
           <p>Bonus harian untuk miner aktif.</p>
         </div>
-        <button id="checkinButton" class="secondary-btn">
+
+        <button
+          type="button"
+          id="checkinButton"
+          class="secondary-btn"
+          disabled
+        >
           Klaim
         </button>
+
       </div>
     </section>
 
-    <section class="section">
+    <!-- MAIN MENU -->
+    <section class="section" id="mainMenu">
+
       <div class="section-heading">
         <h2>Menu Utama</h2>
       </div>
+
       <div class="menu-grid">
-        <div class="menu-item">⛏️<small>Mining</small></div>
-        <div class="menu-item">🚀<small>Upgrade</small></div>
-        <div class="menu-item">🎯<small>Missions</small></div>
-        <div class="menu-item">👥<small>Referral</small></div>
-        <div class="menu-item">👑<small>Premium</small></div>
-        <div class="menu-item">💳<small>Wallet</small></div>
+
+        <button type="button" class="menu-item" id="menuMining">
+          ⛏️
+          <small>Mining</small>
+        </button>
+
+        <button type="button" class="menu-item" id="menuUpgrade">
+          🚀
+          <small>Upgrade</small>
+        </button>
+
+        <button type="button" class="menu-item" id="menuMissions">
+          🎯
+          <small>Missions</small>
+        </button>
+
+        <button type="button" class="menu-item" id="menuReferral">
+          👥
+          <small>Referral</small>
+        </button>
+
+        <button type="button" class="menu-item" id="menuPremium">
+          👑
+          <small>Premium</small>
+        </button>
+
+        <button type="button" class="menu-item" id="menuWallet">
+          💳
+          <small>Wallet</small>
+        </button>
+
       </div>
     </section>
 
   </main>
 
+  <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav">
-    <div class="active">🏠<small>Home</small></div>
-    <div>⛏️<small>Mining</small></div>
-    <div>🎁<small>Rewards</small></div>
-    <div>👤<small>Profile</small></div>
+
+    <button type="button" class="active" id="navHome">
+      🏠
+      <small>Home</small>
+    </button>
+
+    <button type="button" id="navMining">
+      ⛏️
+      <small>Mining</small>
+    </button>
+
+    <button type="button" id="navRewards">
+      🎁
+      <small>Rewards</small>
+    </button>
+
+    <button type="button" id="navProfile">
+      👤
+      <small>Profile</small>
+    </button>
+
   </nav>
 
-  <script type="module" src="app.js"></script>
+  <!-- JAVASCRIPT -->
+  <script type="module" src="./app.js"></script>
+
 </body>
 </html>

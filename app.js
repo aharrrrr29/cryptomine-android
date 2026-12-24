@@ -1,3 +1,4 @@
+
 import { auth, db } from "./firebase.js";
 
 import {
@@ -11,43 +12,43 @@ import {
   doc,
   getDoc,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // ========================================
 // 1. ELEMENT HTML
 // ========================================
 
-const el = (id) => document.getElementById(id);
+const getElement = (id) => document.getElementById(id);
 
-const coinBalance = el("coinBalance");
-const rewardBalance = el("rewardBalance");
-const totalMining = el("totalMining");
+const coinBalance = getElement("coinBalance");
+const rewardBalance = getElement("rewardBalance");
+const totalMining = getElement("totalMining");
 
-const miningStatus = el("miningStatus");
-const miningTimer = el("miningTimer");
-const miningProgress = el("miningProgress");
-const miningSpeed = el("miningSpeed");
+const miningStatus = getElement("miningStatus");
+const miningTimer = getElement("miningTimer");
+const miningProgress = getElement("miningProgress");
+const miningSpeed = getElement("miningSpeed");
 
-const mineButton = el("mineButton");
-const checkinButton = el("checkinButton");
+const mineButton = getElement("mineButton");
+const checkinButton = getElement("checkinButton");
 
-const registerButton = el("registerButton");
-const loginButton = el("loginButton");
-const logoutButton = el("logoutButton");
+const displayNameInput = getElement("displayName");
+const emailInput = getElement("email");
+const passwordInput = getElement("password");
 
-const displayNameInput = el("displayName");
-const emailInput = el("email");
-const passwordInput = el("password");
+const registerButton = getElement("registerButton");
+const loginButton = getElement("loginButton");
+const logoutButton = getElement("logoutButton");
 
-const authMessage = el("authMessage");
+const authMessage = getElement("authMessage");
 
 // ========================================
 // 2. KONFIGURASI
 // ========================================
 
 const MINING_DURATION = 60 * 60 * 1000;
-
 const CHECKIN_REWARD = 0.1;
 
 const MACHINE_RATES = {
@@ -65,8 +66,10 @@ const UPGRADE_COSTS = {
   4: 100
 };
 
+const MAX_MACHINE_LEVEL = 5;
+
 // ========================================
-// 3. DATA GAME
+// 3. DATA PENGGUNA
 // ========================================
 
 let currentUser = null;
@@ -76,13 +79,12 @@ let total = 0;
 let reward = 0;
 
 let machineLevel = 1;
+let miningRateAtStart = 1;
 
 let lastCheckin = "";
 
 let mining = false;
 let startTime = 0;
-
-let miningRateAtStart = 1;
 
 let miningInterval = null;
 let completionInProgress = false;
@@ -90,12 +92,6 @@ let completionInProgress = false;
 // ========================================
 // 4. FUNGSI DASAR
 // ========================================
-
-function setMessage(message) {
-  if (authMessage) {
-    authMessage.textContent = message;
-  }
-}
 
 function getMiningRate(level = machineLevel) {
   return MACHINE_RATES[level] || 1;
@@ -115,8 +111,14 @@ function getToday() {
   return `${year}-${month}-${day}`;
 }
 
+function setMessage(message) {
+  if (authMessage) {
+    authMessage.textContent = message;
+  }
+}
+
 function showError(error) {
-  console.error("CryptoMine error:", error);
+  console.error("CryptoMine Error:", error);
 
   const messages = {
     "auth/email-already-in-use":
@@ -138,28 +140,65 @@ function showError(error) {
       "Aktifkan Email/Password di Firebase.",
 
     "permission-denied":
-      "Akses Firestore ditolak. Periksa Firestore Rules."
+      "Akses Firestore ditolak. Periksa Rules.",
+
+    "unavailable":
+      "Server tidak tersedia. Coba lagi."
   };
 
   setMessage(
     messages[error?.code] ||
-    "Kesalahan: " + (error?.message || "Tidak diketahui.")
+    error?.message ||
+    "Terjadi kesalahan. Silakan coba lagi."
   );
 }
 
 // ========================================
-// 5. UPDATE DASHBOARD
+// 5. DATABASE
+// ========================================
+
+// Fungsi penyimpanan umum.
+// Operasi saldo penting menggunakan transaksi
+// agar tidak mudah mengalami penulisan ganda.
+
+async function saveUserData(extra = {}) {
+  if (!currentUser) return false;
+
+  try {
+    await setDoc(
+      doc(db, "users", currentUser.uid),
+      {
+        coins,
+        totalMining: total,
+        reward,
+        machineLevel,
+        lastCheckin,
+        ...extra,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    return true;
+
+  } catch (error) {
+    showError(error);
+    return false;
+  }
+}
+
+// ========================================
+// 6. DASHBOARD
 // ========================================
 
 function updateDashboard() {
-
   if (coinBalance) {
     coinBalance.textContent = coins.toFixed(4);
   }
 
   if (rewardBalance) {
     rewardBalance.textContent =
-      reward.toFixed(4) + " CMC";
+      "Rp" + reward.toLocaleString("id-ID");
   }
 
   if (totalMining) {
@@ -176,17 +215,15 @@ function updateDashboard() {
 }
 
 // ========================================
-// 6. UPDATE UPGRADE
+// 7. UPGRADE DISPLAY
 // ========================================
 
 function updateUpgradeDisplay() {
-
-  const levelElement = el("machineLevel");
-  const rateElement = el("machineRate");
-  const costElement = el("upgradeCost");
-
-  const button = el("upgradeButton");
-  const message = el("upgradeMessage");
+  const levelElement = getElement("machineLevel");
+  const rateElement = getElement("machineRate");
+  const costElement = getElement("upgradeCost");
+  const button = getElement("upgradeButton");
+  const message = getElement("upgradeMessage");
 
   const rate = getMiningRate();
   const cost = getUpgradeCost();
@@ -203,19 +240,23 @@ function updateUpgradeDisplay() {
 
   if (costElement) {
     costElement.textContent =
-      cost > 0 ? cost + " CMC" : "LEVEL MAKSIMUM";
+      machineLevel >= MAX_MACHINE_LEVEL
+        ? "LEVEL MAKSIMUM"
+        : cost + " CMC";
   }
 
   if (button) {
     button.disabled =
       !currentUser ||
-      machineLevel >= 5 ||
-      mining;
+      mining ||
+      machineLevel >= MAX_MACHINE_LEVEL;
 
     button.textContent =
-      machineLevel >= 5
+      machineLevel >= MAX_MACHINE_LEVEL
         ? "LEVEL MAKSIMUM"
-        : "🚀 UPGRADE SEKARANG";
+        : mining
+          ? "TUNGGU MINING SELESAI"
+          : "🚀 UPGRADE SEKARANG";
   }
 
   if (message) {
@@ -225,60 +266,17 @@ function updateUpgradeDisplay() {
 }
 
 // ========================================
-// 7. SIMPAN DATA FIRESTORE
-// ========================================
-
-async function saveUserData(extra = {}) {
-
-  if (!currentUser) {
-    return false;
-  }
-
-  try {
-
-    await setDoc(
-      doc(db, "users", currentUser.uid),
-      {
-        uid: currentUser.uid,
-        email: currentUser.email || "",
-        coins: coins,
-        totalMining: total,
-        reward: reward,
-        machineLevel: machineLevel,
-        lastCheckin: lastCheckin,
-
-        ...extra,
-
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-
-    return true;
-
-  } catch (error) {
-
-    showError(error);
-    return false;
-
-  }
-}
-
-// ========================================
 // 8. STOP MINING
 // ========================================
 
 function clearMiningTimer() {
-
   if (miningInterval !== null) {
     clearInterval(miningInterval);
     miningInterval = null;
   }
-
 }
 
 function stopMining(status = "Idle") {
-
   clearMiningTimer();
 
   mining = false;
@@ -300,26 +298,27 @@ function stopMining(status = "Idle") {
 
   if (mineButton) {
     mineButton.disabled = !currentUser;
-    mineButton.textContent =
-      "⚡ MULAI MINING";
+    mineButton.textContent = "⚡ MULAI MINING";
   }
 
   updateUpgradeDisplay();
 }
 
 // ========================================
-// 9. TAMPILAN TIMER
+// 9. TAMPILAN TIMER MINING
 // ========================================
 
 function updateMiningDisplay() {
-
-  if (!mining || !startTime) {
-    return;
-  }
+  if (!mining || !startTime) return;
 
   const elapsed = Math.max(
     0,
     Date.now() - startTime
+  );
+
+  const progress = Math.min(
+    (elapsed / MINING_DURATION) * 100,
+    100
   );
 
   const remaining = Math.max(
@@ -327,14 +326,7 @@ function updateMiningDisplay() {
     MINING_DURATION - elapsed
   );
 
-  const progress = Math.min(
-    100,
-    (elapsed / MINING_DURATION) * 100
-  );
-
-  const minutes = Math.floor(
-    remaining / 60000
-  );
+  const minutes = Math.floor(remaining / 60000);
 
   const seconds = Math.floor(
     (remaining % 60000) / 1000
@@ -363,67 +355,101 @@ function updateMiningDisplay() {
 }
 
 // ========================================
-// 10. SELESAIKAN MINING
+// 10. MENYELESAIKAN MINING
 // ========================================
 
 async function completeMining() {
-
   if (
+    !currentUser ||
     !mining ||
-    completionInProgress ||
-    !currentUser
+    completionInProgress
   ) {
     return;
   }
 
   completionInProgress = true;
-
-  const user = currentUser;
-  const oldCoins = coins;
-  const oldTotal = total;
-
-  const earned = miningRateAtStart;
-
   clearMiningTimer();
 
-  coins += earned;
-  total += earned;
-
-  mining = false;
-  startTime = 0;
-
-  updateDashboard();
-
-  if (miningStatus) {
-    miningStatus.textContent = "Menyimpan hasil...";
-  }
-
-  if (miningTimer) {
-    miningTimer.textContent =
-      "Mining selesai! Menyimpan hasil...";
-  }
+  const user = currentUser;
+  const userRef = doc(db, "users", user.uid);
 
   try {
+    const result = await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot = await transaction.get(userRef);
 
-    await setDoc(
-      doc(db, "users", user.uid),
-      {
-        coins: coins,
-        totalMining: total,
-        reward: reward,
-        machineLevel: machineLevel,
+        if (!snapshot.exists()) {
+          throw new Error("Data pengguna tidak ditemukan.");
+        }
 
-        miningStartedAt: null,
-        miningRateAtStart: null,
+        const data = snapshot.data();
 
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
+        const savedStart =
+          Number(data.miningStartedAt) || 0;
+
+        if (!savedStart) {
+          return null;
+        }
+
+        if (Date.now() - savedStart < MINING_DURATION) {
+          return null;
+        }
+
+        const earned =
+          Number(data.miningRateAtStart) ||
+          getMiningRate(Number(data.machineLevel) || 1);
+
+        const newCoins =
+          (Number(data.coins) || 0) + earned;
+
+        const newTotal =
+          (Number(data.totalMining) || 0) + earned;
+
+        transaction.update(userRef, {
+          coins: newCoins,
+          totalMining: newTotal,
+          miningStartedAt: null,
+          miningRateAtStart: null,
+          updatedAt: serverTimestamp()
+        });
+
+        return {
+          coins: newCoins,
+          total: newTotal,
+          earned
+        };
+      }
     );
 
-    if (currentUser?.uid !== user.uid) {
+    if (currentUser?.uid !== user.uid) return;
+
+    if (!result) {
+      mining = false;
+      startTime = 0;
+
+      if (miningStatus) {
+        miningStatus.textContent = "Idle";
+      }
+
+      if (miningTimer) {
+        miningTimer.textContent =
+          "Tidak ada mining yang perlu diselesaikan.";
+      }
+
+      if (mineButton) {
+        mineButton.disabled = false;
+        mineButton.textContent = "⚡ MULAI MINING";
+      }
+
       return;
     }
+
+    coins = result.coins;
+    total = result.total;
+
+    mining = false;
+    startTime = 0;
 
     if (miningProgress) {
       miningProgress.style.width = "100%";
@@ -435,84 +461,70 @@ async function completeMining() {
 
     if (miningTimer) {
       miningTimer.textContent =
-        `Berhasil mendapatkan ${earned} CMC!`;
+        `Mining selesai! +${result.earned} CMC`;
     }
 
     if (mineButton) {
       mineButton.disabled = false;
-      mineButton.textContent =
-        "MULAI MINING LAGI";
+      mineButton.textContent = "MULAI MINING LAGI";
     }
-
-    setMessage(
-      `Mining selesai! Mendapatkan ${earned} CMC.`
-    );
-
-  } catch (error) {
-
-    coins = oldCoins;
-    total = oldTotal;
 
     updateDashboard();
 
+    setMessage(
+      `Mining selesai! Kamu mendapatkan ${result.earned} CMC.`
+    );
+
+  } catch (error) {
+    console.error("Complete mining error:", error);
+
+    mining = false;
+    startTime = 0;
+
     if (miningStatus) {
-      miningStatus.textContent =
-        "Gagal menyimpan hasil";
+      miningStatus.textContent = "Gagal menyimpan";
     }
 
     if (miningTimer) {
       miningTimer.textContent =
-        "Gagal menyimpan. Periksa koneksi internet.";
+        "Gagal menyelesaikan mining. Muat ulang halaman.";
     }
 
     if (mineButton) {
       mineButton.disabled = false;
-      mineButton.textContent =
-        "COBA LAGI";
+      mineButton.textContent = "COBA MUAT ULANG";
     }
 
     showError(error);
 
   } finally {
-
     completionInProgress = false;
-
+    updateUpgradeDisplay();
   }
-
 }
 
 // ========================================
-// 11. JALANKAN TIMER
+// 11. TIMER MINING
 // ========================================
 
 function runMiningTimer() {
-
   clearMiningTimer();
 
   mining = true;
 
   updateMiningDisplay();
 
-  miningInterval = setInterval(() => {
-
-    if (!mining) {
-      return;
-    }
+  miningInterval = setInterval(async () => {
+    if (!mining) return;
 
     if (
       Date.now() - startTime >= MINING_DURATION
     ) {
-
-      completeMining();
-
+      await completeMining();
     } else {
-
       updateMiningDisplay();
-
     }
-
   }, 1000);
-
 }
 
 // ========================================
@@ -520,109 +532,339 @@ function runMiningTimer() {
 // ========================================
 
 async function startMining() {
-
-  console.log("Tombol mining diklik!");
-
   if (!currentUser) {
-
-    setMessage("Silakan login terlebih dahulu.");
-
     alert("Silakan login terlebih dahulu!");
-
     return;
   }
 
-  if (mining || completionInProgress) {
-    return;
-  }
+  if (mining) return;
 
   const user = currentUser;
+  const userRef = doc(db, "users", user.uid);
 
-  const startedAt = Date.now();
+  if (mineButton) {
+    mineButton.disabled = true;
+    mineButton.textContent = "MEMULAI...";
+  }
 
-  const rate = getMiningRate();
-
-  mineButton.disabled = true;
-
-  mineButton.textContent =
-    "MENGHUBUNGKAN...";
-
-  setMessage("Sedang memulai mining...");
+  setMessage("Menyiapkan mining...");
 
   try {
+    const result = await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot = await transaction.get(userRef);
 
-    const saved = await saveUserData({
-      miningStartedAt: startedAt,
-      miningRateAtStart: rate
-    });
+        if (!snapshot.exists()) {
+          throw new Error("Data pengguna tidak ditemukan.");
+        }
 
-    if (!saved) {
+        const data = snapshot.data();
 
-      mineButton.disabled = false;
+        const existingStart =
+          Number(data.miningStartedAt) || 0;
 
-      mineButton.textContent =
-        "⚡ MULAI MINING";
+        if (existingStart > 0) {
+          if (
+            Date.now() - existingStart >= MINING_DURATION
+          ) {
+            throw new Error(
+              "Mining sebelumnya sudah selesai. Muat ulang halaman."
+            );
+          }
 
-      return;
-    }
+          return {
+            startedAt: existingStart,
+            rate:
+              Number(data.miningRateAtStart) ||
+              getMiningRate(Number(data.machineLevel) || 1)
+          };
+        }
 
-    if (currentUser?.uid !== user.uid) {
-      return;
-    }
+        const level =
+          Number(data.machineLevel) || 1;
 
-    startTime = startedAt;
+        const rate = getMiningRate(level);
+        const startedAt = Date.now();
 
-    miningRateAtStart = rate;
+        transaction.update(userRef, {
+          miningStartedAt: startedAt,
+          miningRateAtStart: rate,
+          machineLevel: level,
+          updatedAt: serverTimestamp()
+        });
+
+        return {
+          startedAt,
+          rate
+        };
+      }
+    );
+
+    if (currentUser?.uid !== user.uid) return;
+
+    startTime = result.startedAt;
+    miningRateAtStart = result.rate;
 
     runMiningTimer();
 
     setMessage("Mining berhasil dimulai!");
 
   } catch (error) {
-
     showError(error);
 
-    mineButton.disabled = false;
-
-    mineButton.textContent =
-      "⚡ MULAI MINING";
-
+    if (currentUser?.uid === user.uid) {
+      if (mineButton) {
+        mineButton.disabled = false;
+        mineButton.textContent = "⚡ MULAI MINING";
+      }
+    }
   }
-
 }
 
+mineButton?.addEventListener("click", startMining);
+
 // ========================================
-// 13. LOAD DATA PENGGUNA
+// 13. UPGRADE MACHINE
+// ========================================
+
+async function upgradeMachine() {
+  if (!currentUser) {
+    alert("Silakan login terlebih dahulu!");
+    return;
+  }
+
+  if (mining) {
+    alert("Selesaikan mining sebelum upgrade!");
+    return;
+  }
+
+  if (machineLevel >= MAX_MACHINE_LEVEL) {
+    alert("Level mesin sudah maksimum!");
+    return;
+  }
+
+  const user = currentUser;
+  const userRef = doc(db, "users", user.uid);
+  const button = getElement("upgradeButton");
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "MEMPROSES...";
+  }
+
+  try {
+    const result = await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot = await transaction.get(userRef);
+
+        if (!snapshot.exists()) {
+          throw new Error("Data pengguna tidak ditemukan.");
+        }
+
+        const data = snapshot.data();
+
+        const currentCoins =
+          Number(data.coins) || 0;
+
+        const currentLevel =
+          Number(data.machineLevel) || 1;
+
+        if (Number(data.miningStartedAt) > 0) {
+          throw new Error(
+            "Selesaikan mining sebelum upgrade."
+          );
+        }
+
+        if (currentLevel >= MAX_MACHINE_LEVEL) {
+          throw new Error("Level sudah maksimum.");
+        }
+
+        const cost = getUpgradeCost(currentLevel);
+
+        if (currentCoins < cost) {
+          throw new Error(
+            `Saldo tidak cukup. Dibutuhkan ${cost} CMC.`
+          );
+        }
+
+        const newLevel = currentLevel + 1;
+        const newCoins = currentCoins - cost;
+
+        transaction.update(userRef, {
+          coins: newCoins,
+          machineLevel: newLevel,
+          updatedAt: serverTimestamp()
+        });
+
+        return {
+          coins: newCoins,
+          level: newLevel
+        };
+      }
+    );
+
+    if (currentUser?.uid !== user.uid) return;
+
+    coins = result.coins;
+    machineLevel = result.level;
+
+    updateDashboard();
+
+    setMessage(
+      "Upgrade berhasil! Mesin sekarang Level " +
+      machineLevel
+    );
+
+    alert(
+      `Selamat! Mesin berhasil diupgrade ke Level ${machineLevel}.`
+    );
+
+  } catch (error) {
+    showError(error);
+    alert(error.message || "Upgrade gagal.");
+
+  } finally {
+    updateUpgradeDisplay();
+  }
+}
+
+getElement("upgradeButton")?.addEventListener(
+  "click",
+  upgradeMachine
+);
+
+// ========================================
+// 14. DAILY CHECK-IN
+// ========================================
+
+async function claimDailyReward() {
+  if (!currentUser) {
+    alert("Silakan login terlebih dahulu!");
+    return;
+  }
+
+  const user = currentUser;
+  const userRef = doc(db, "users", user.uid);
+  const today = getToday();
+
+  if (checkinButton) {
+    checkinButton.disabled = true;
+  }
+
+  try {
+    const result = await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot = await transaction.get(userRef);
+
+        if (!snapshot.exists()) {
+          throw new Error("Data pengguna tidak ditemukan.");
+        }
+
+        const data = snapshot.data();
+
+        if (data.lastCheckin === today) {
+          throw new Error(
+            "Kamu sudah check-in hari ini!"
+          );
+        }
+
+        const newCoins =
+          (Number(data.coins) || 0) + CHECKIN_REWARD;
+
+        transaction.update(userRef, {
+          coins: newCoins,
+          lastCheckin: today,
+          updatedAt: serverTimestamp()
+        });
+
+        return newCoins;
+      }
+    );
+
+    if (currentUser?.uid !== user.uid) return;
+
+    coins = result;
+    lastCheckin = today;
+
+    updateDashboard();
+
+    if (checkinButton) {
+      checkinButton.textContent = "Sudah Klaim";
+      checkinButton.disabled = true;
+    }
+
+    setMessage("Daily Check-in berhasil!");
+
+    alert("Berhasil! Kamu mendapatkan 0.1 CMC.");
+
+  } catch (error) {
+    showError(error);
+
+    if (checkinButton) {
+      checkinButton.disabled =
+        lastCheckin === today;
+    }
+
+  } finally {
+    updateUpgradeDisplay();
+  }
+}
+
+checkinButton?.addEventListener(
+  "click",
+  claimDailyReward
+);
+
+// ========================================
+// 15. LOAD DATA PENGGUNA
 // ========================================
 
 async function loadUserStats(uid) {
-
   stopMining("Memuat data...");
 
   const user = currentUser;
 
   try {
-
     const userRef = doc(db, "users", uid);
-
     const snapshot = await getDoc(userRef);
 
-    if (currentUser?.uid !== uid) {
-      return;
-    }
+    if (currentUser?.uid !== uid) return;
 
-    if (snapshot.exists()) {
+    if (!snapshot.exists()) {
+      await setDoc(userRef, {
+        uid,
+        email: user.email || "",
+        displayName: user.displayName || "",
+        coins: 0,
+        totalMining: 0,
+        reward: 0,
+        machineLevel: 1,
+        lastCheckin: "",
+        miningStartedAt: null,
+        miningRateAtStart: null,
+        createdAt: serverTimestamp()
+      });
 
+      if (currentUser?.uid !== uid) return;
+
+      coins = 0;
+      total = 0;
+      reward = 0;
+      machineLevel = 1;
+      lastCheckin = "";
+
+    } else {
       const data = snapshot.data();
 
       coins = Number(data.coins) || 0;
-
       total = Number(data.totalMining) || 0;
-
       reward = Number(data.reward) || 0;
 
       machineLevel = Math.min(
-        5,
+        MAX_MACHINE_LEVEL,
         Math.max(1, Number(data.machineLevel) || 1)
       );
 
@@ -631,283 +873,62 @@ async function loadUserStats(uid) {
           ? data.lastCheckin
           : "";
 
-      const savedStart =
+      startTime =
         Number(data.miningStartedAt) || 0;
 
       miningRateAtStart =
         Number(data.miningRateAtStart) ||
-        getMiningRate();
+        getMiningRate(machineLevel);
+    }
 
-      updateDashboard();
+    updateDashboard();
 
-      if (savedStart > 0) {
+    // Periksa timer mining tersimpan.
 
-        startTime = savedStart;
-
+    if (startTime > 0) {
+      if (
+        Date.now() - startTime >= MINING_DURATION
+      ) {
         mining = true;
-
-        if (
-          Date.now() - startTime >= MINING_DURATION
-        ) {
-
-          await completeMining();
-
-        } else {
-
-          runMiningTimer();
-
-        }
+        await completeMining();
 
       } else {
-
-        stopMining("Idle");
-
+        runMiningTimer();
       }
 
     } else {
-
-      coins = 0;
-      total = 0;
-      reward = 0;
-      machineLevel = 1;
-      lastCheckin = "";
-
-      await setDoc(userRef, {
-
-        uid: uid,
-
-        email: user.email || "",
-
-        displayName: user.displayName || "",
-
-        coins: 0,
-
-        totalMining: 0,
-
-        reward: 0,
-
-        machineLevel: 1,
-
-        lastCheckin: "",
-
-        miningStartedAt: null,
-
-        miningRateAtStart: null,
-
-        createdAt: serverTimestamp()
-
-      });
-
-      if (currentUser?.uid !== uid) {
-        return;
-      }
-
       stopMining("Idle");
-
-      updateDashboard();
-
     }
+
+    if (currentUser?.uid !== uid) return;
+
+    // Status Daily Check-in.
 
     if (checkinButton) {
+      const claimed = lastCheckin === getToday();
 
-      checkinButton.disabled =
-        lastCheckin === getToday();
-
+      checkinButton.disabled = claimed;
       checkinButton.textContent =
-        lastCheckin === getToday()
-          ? "Sudah Klaim"
-          : "Klaim";
-
+        claimed ? "Sudah Klaim" : "Klaim";
     }
 
-    updateUpgradeDisplay();
+    updateDashboard();
 
   } catch (error) {
+    console.error("Load user error:", error);
 
     showError(error);
-
     stopMining("Gagal memuat data");
-
   }
-
 }
 
 // ========================================
-// 14. TOMBOL MULAI MINING
-// ========================================
-
-if (mineButton) {
-
-  mineButton.addEventListener(
-    "click",
-    startMining
-  );
-
-  console.log(
-    "Tombol mining berhasil dipasang."
-  );
-
-} else {
-
-  console.error(
-    "ERROR: mineButton tidak ditemukan di HTML!"
-  );
-
-}
-
-// ========================================
-// 15. DAILY CHECK-IN
-// ========================================
-
-checkinButton?.addEventListener(
-  "click",
-  async () => {
-
-    if (!currentUser) {
-
-      alert("Silakan login terlebih dahulu!");
-
-      return;
-    }
-
-    if (lastCheckin === getToday()) {
-
-      alert("Anda sudah check-in hari ini!");
-
-      return;
-    }
-
-    const oldCoins = coins;
-    const oldCheckin = lastCheckin;
-
-    checkinButton.disabled = true;
-
-    coins += CHECKIN_REWARD;
-
-    lastCheckin = getToday();
-
-    updateDashboard();
-
-    const saved = await saveUserData();
-
-    if (!saved) {
-
-      coins = oldCoins;
-
-      lastCheckin = oldCheckin;
-
-      updateDashboard();
-
-      checkinButton.disabled = false;
-
-      checkinButton.textContent = "Klaim";
-
-      return;
-    }
-
-    checkinButton.textContent = "Sudah Klaim";
-
-    setMessage("Daily Check-in berhasil! +0.1 CMC");
-
-    alert("Selamat! Anda mendapatkan 0.1 CMC.");
-
-  }
-);
-
-// ========================================
-// 16. UPGRADE MESIN
-// ========================================
-
-el("upgradeButton")?.addEventListener(
-  "click",
-  async () => {
-
-    if (!currentUser) {
-
-      alert("Silakan login terlebih dahulu!");
-
-      return;
-    }
-
-    if (mining) {
-
-      alert("Selesaikan mining sebelum upgrade.");
-
-      return;
-    }
-
-    if (machineLevel >= 5) {
-
-      alert("Mesin sudah mencapai level maksimum!");
-
-      return;
-    }
-
-    const cost = getUpgradeCost();
-
-    if (coins < cost) {
-
-      alert(
-        "Saldo tidak cukup! Dibutuhkan " +
-        cost + " CMC."
-      );
-
-      return;
-    }
-
-    const oldCoins = coins;
-    const oldLevel = machineLevel;
-
-    const button = el("upgradeButton");
-
-    button.disabled = true;
-
-    button.textContent = "MEMPROSES...";
-
-    coins -= cost;
-
-    machineLevel++;
-
-    updateDashboard();
-
-    const saved = await saveUserData();
-
-    if (!saved) {
-
-      coins = oldCoins;
-
-      machineLevel = oldLevel;
-
-      updateDashboard();
-
-      return;
-    }
-
-    button.textContent = "🚀 UPGRADE SEKARANG";
-
-    updateUpgradeDisplay();
-
-    setMessage(
-      "Upgrade berhasil! Mesin sekarang Level " +
-      machineLevel
-    );
-
-    alert(
-      "Upgrade berhasil! Selamat atas Level " +
-      machineLevel + "!"
-    );
-
-  }
-);
-
-// ========================================
-// 17. REGISTRASI
+// 16. REGISTRASI
 // ========================================
 
 registerButton?.addEventListener(
   "click",
   async () => {
-
     const name =
       displayNameInput?.value.trim() || "";
 
@@ -918,29 +939,23 @@ registerButton?.addEventListener(
       passwordInput?.value || "";
 
     if (!name || !email || !password) {
-
       setMessage(
         "Lengkapi nama, email, dan password."
       );
-
       return;
     }
 
     if (password.length < 6) {
-
       setMessage(
         "Password minimal 6 karakter."
       );
-
       return;
     }
 
     registerButton.disabled = true;
-
     setMessage("Membuat akun...");
 
     try {
-
       const result =
         await createUserWithEmailAndPassword(
           auth,
@@ -952,27 +967,18 @@ registerButton?.addEventListener(
         doc(db, "users", result.user.uid),
         {
           uid: result.user.uid,
-
           email: result.user.email,
-
           displayName: name,
-
           coins: 0,
-
           totalMining: 0,
-
           reward: 0,
-
           machineLevel: 1,
-
           lastCheckin: "",
-
           miningStartedAt: null,
-
           miningRateAtStart: null,
-
           createdAt: serverTimestamp()
-        }
+        },
+        { merge: true }
       );
 
       if (passwordInput) {
@@ -984,26 +990,21 @@ registerButton?.addEventListener(
       );
 
     } catch (error) {
-
       showError(error);
 
     } finally {
-
       registerButton.disabled = false;
-
     }
-
   }
 );
 
 // ========================================
-// 18. LOGIN
+// 17. LOGIN
 // ========================================
 
 loginButton?.addEventListener(
   "click",
   async () => {
-
     const email =
       emailInput?.value.trim() || "";
 
@@ -1011,20 +1012,14 @@ loginButton?.addEventListener(
       passwordInput?.value || "";
 
     if (!email || !password) {
-
-      setMessage(
-        "Masukkan email dan password."
-      );
-
+      setMessage("Masukkan email dan password.");
       return;
     }
 
     loginButton.disabled = true;
-
     setMessage("Sedang login...");
 
     try {
-
       await signInWithEmailAndPassword(
         auth,
         email,
@@ -1038,68 +1033,58 @@ loginButton?.addEventListener(
       setMessage("Login berhasil!");
 
     } catch (error) {
-
       showError(error);
 
     } finally {
-
       loginButton.disabled = false;
-
     }
-
   }
 );
 
 // ========================================
-// 19. LOGOUT
+// 18. LOGOUT
 // ========================================
 
 logoutButton?.addEventListener(
   "click",
   async () => {
-
     logoutButton.disabled = true;
 
     try {
-
       clearMiningTimer();
 
       mining = false;
-
       startTime = 0;
-
-      completionInProgress = false;
 
       await signOut(auth);
 
       setMessage("Berhasil logout.");
 
     } catch (error) {
-
       showError(error);
 
     } finally {
-
       logoutButton.disabled = false;
-
     }
-
   }
 );
 
 // ========================================
-// 20. STATUS LOGIN
+// 19. STATUS LOGIN
 // ========================================
 
 onAuthStateChanged(auth, async (user) => {
+  clearMiningTimer();
+
+  mining = false;
+  startTime = 0;
+  completionInProgress = false;
 
   currentUser = user;
 
   if (user) {
-
     setMessage(
-      "Login sebagai: " +
-      (user.email || user.uid)
+      "Login sebagai: " + (user.email || user.uid)
     );
 
     if (registerButton) {
@@ -1126,22 +1111,17 @@ onAuthStateChanged(auth, async (user) => {
       checkinButton.disabled = true;
     }
 
-    if (el("welcomeName")) {
-      el("welcomeName").textContent =
-        "Halo, " + (user.displayName || "Miner") + "! 👋";
-    }
-
     await loadUserStats(user.uid);
 
   } else {
-
-    stopMining("Belum login");
-
     coins = 0;
     total = 0;
     reward = 0;
     machineLevel = 1;
+    miningRateAtStart = 1;
     lastCheckin = "";
+
+    stopMining("Belum login");
 
     updateDashboard();
 
@@ -1163,159 +1143,124 @@ onAuthStateChanged(auth, async (user) => {
       displayNameInput.hidden = false;
     }
 
-    if (mineButton) {
-      mineButton.disabled = true;
-    }
-
     if (checkinButton) {
       checkinButton.disabled = true;
       checkinButton.textContent = "Klaim";
     }
-
-    if (el("welcomeName")) {
-      el("welcomeName").textContent = "Halo, Miner! 👋";
-    }
-
   }
-
 });
 
 // ========================================
-// 21. NAVIGASI
+// 20. MENU UTAMA
 // ========================================
 
 function scrollToSection(id) {
+  const element = getElement(id);
 
-  const section = el(id);
-
-  if (section) {
-
-    section.scrollIntoView({
+  if (element) {
+    element.scrollIntoView({
       behavior: "smooth",
       block: "start"
     });
-
   }
-
 }
 
 function openFeature(name) {
-
   alert(
     "Fitur " + name +
     " sedang dalam pengembangan."
   );
-
 }
 
-function setActiveNav(activeId) {
-
-  document.querySelectorAll(
-    ".bottom-nav button"
-  ).forEach((button) => {
-
-    button.classList.toggle(
-      "active",
-      button.id === activeId
-    );
-
-  });
-
-}
-
-el("menuMining")?.addEventListener(
+getElement("menuMining")?.addEventListener(
   "click",
   () => scrollToSection("miningSection")
 );
 
-el("menuUpgrade")?.addEventListener(
+getElement("menuUpgrade")?.addEventListener(
   "click",
   () => scrollToSection("upgradeSection")
 );
 
-el("menuMissions")?.addEventListener(
+getElement("menuMissions")?.addEventListener(
   "click",
   () => openFeature("Missions")
 );
 
-el("menuReferral")?.addEventListener(
+getElement("menuReferral")?.addEventListener(
   "click",
   () => openFeature("Referral")
 );
 
-el("menuPremium")?.addEventListener(
+getElement("menuPremium")?.addEventListener(
   "click",
   () => openFeature("Premium")
 );
 
-el("menuWallet")?.addEventListener(
+getElement("menuWallet")?.addEventListener(
   "click",
   () => openFeature("Wallet")
 );
 
 // ========================================
-// 22. BOTTOM NAVIGATION
+// 21. NAVIGASI BAWAH
 // ========================================
 
-el("navHome")?.addEventListener(
+function setActiveNav(activeId) {
+  document
+    .querySelectorAll(".bottom-nav button")
+    .forEach((button) => {
+      button.classList.toggle(
+        "active",
+        button.id === activeId
+      );
+    });
+}
+
+getElement("navHome")?.addEventListener(
   "click",
   () => {
-
     window.scrollTo({
       top: 0,
       behavior: "smooth"
     });
 
     setActiveNav("navHome");
-
   }
 );
 
-el("navMining")?.addEventListener(
+getElement("navMining")?.addEventListener(
   "click",
   () => {
-
     scrollToSection("miningSection");
-
     setActiveNav("navMining");
-
   }
 );
 
-el("navRewards")?.addEventListener(
+getElement("navRewards")?.addEventListener(
   "click",
   () => {
-
     scrollToSection("rewardsSection");
-
     setActiveNav("navRewards");
-
   }
 );
 
-el("navProfile")?.addEventListener(
+getElement("navProfile")?.addEventListener(
   "click",
   () => {
-
     scrollToSection("authSection");
-
     setActiveNav("navProfile");
-
   }
 );
 
 // ========================================
-// 23. MULAI APLIKASI
+// 22. MULAI APLIKASI
 // ========================================
 
 updateDashboard();
 
-updateUpgradeDisplay();
+stopMining("Memeriksa akun...");
 
 console.log(
-  "CryptoMine berhasil dimuat!"
-);
-
-console.log(
-  "Sistem Mining siap digunakan."
+  "CryptoMine berhasil dimuat."
 );

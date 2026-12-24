@@ -1075,10 +1075,22 @@ $("navProfile")?.addEventListener("click", () => {
   setActiveNav("navProfile");
 });
 
+
+// =====================================
+// HUBUNGKAN TOMBOL MINING
+// =====================================
+
+if (mineButton) {
+  mineButton.addEventListener("click", startMining);
+}
+
 // =====================================
 // INISIALISASI
 // =====================================
 
 updateDashboard();
+updateCheckinButton();
+updateUpgradeDisplay();
 
 console.log("CryptoMine versi terbaru berhasil dimuat.");
+

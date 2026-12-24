@@ -1,4 +1,5 @@
 
+/* RESET */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -12,6 +13,7 @@ body {
   padding-bottom: 90px;
 }
 
+/* HEADER */
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -51,12 +53,14 @@ body {
   border-radius: 50%;
 }
 
+/* CONTAINER */
 .container {
   padding: 18px;
   max-width: 650px;
   margin: auto;
 }
 
+/* WELCOME */
 .welcome {
   margin: 15px 0 22px;
 }
@@ -79,6 +83,7 @@ body {
   font-size: 13px;
 }
 
+/* BALANCE */
 .balance-card {
   background: linear-gradient(135deg, #173c63, #17243c 70%, #252d47);
   padding: 23px;
@@ -130,6 +135,7 @@ body {
   font-size: 11px;
 }
 
+/* STATISTIK */
 .stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -156,6 +162,7 @@ body {
   color: #ffd36d;
 }
 
+/* SECTION */
 .section {
   margin-bottom: 28px;
 }
@@ -170,6 +177,7 @@ body {
   font-size: 18px;
 }
 
+/* CARD */
 .mining-card {
   background: #111d30;
   border: 1px solid #263750;
@@ -178,16 +186,17 @@ body {
   border-radius: 18px;
 }
 
-.machine {
-  font-size: 65px;
-  margin-bottom: 10px;
-}
-
 .mining-card h3,
 .reward-card h3 {
   margin-bottom: 7px;
 }
 
+.machine {
+  font-size: 65px;
+  margin-bottom: 10px;
+}
+
+/* PROGRESS */
 .progress {
   height: 8px;
   background: #27364d;
@@ -203,6 +212,7 @@ body {
   transition: width .3s;
 }
 
+/* BUTTON */
 .primary-btn,
 .secondary-btn {
   border: none;
@@ -224,6 +234,12 @@ body {
   color: #111827;
 }
 
+button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* REWARD */
 .reward-card {
   display: flex;
   justify-content: space-between;
@@ -235,6 +251,7 @@ body {
   gap: 10px;
 }
 
+/* MENU UTAMA */
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -248,6 +265,9 @@ body {
   text-align: center;
   border-radius: 14px;
   font-size: 25px;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .menu-item small {
@@ -257,6 +277,11 @@ body {
   font-size: 11px;
 }
 
+.menu-item:active {
+  transform: scale(0.96);
+}
+
+/* NAVIGASI BAWAH */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -269,44 +294,13 @@ body {
   border-top: 1px solid #293952;
 }
 
-.bottom-nav div {
-  text-align: center;
-  font-size: 19px;
-  color: #91a1b9;
-}
-
-.bottom-nav small {
-  display: block;
-  font-size: 10px;
-  margin-top: 5px;
-}
-
-.bottom-nav .active {
-  color: #ffd36d;
-}
-
-
-/* MENU UTAMA */
-.menu-item {
-  font-family: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-align: center;
-  border: 1px solid #26364b;
-}
-
-.menu-item:active {
-  transform: scale(0.96);
-}
-
-/* NAVIGASI BAWAH */
 .bottom-nav button {
   flex: 1;
   border: none;
   background: transparent;
-  color: inherit;
+  color: #91a1b9;
   font-family: inherit;
-  font-size: inherit;
+  font-size: 19px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -323,12 +317,7 @@ body {
   color: #ffd36b;
 }
 
-button:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-
+/* UPGRADE */
 #upgradeSection {
   scroll-margin-top: 25px;
 }
@@ -347,4 +336,156 @@ button:disabled {
 
 #upgradeButton:disabled {
   opacity: 0.5;
+}
+
+/* RIWAYAT TRANSAKSI */
+#historySection {
+  scroll-margin-top: 25px;
+}
+
+#transactionHistoryList {
+  margin-top: 18px;
+  text-align: left;
+}
+
+#transactionEmpty {
+  color: #91a1b9;
+  font-size: 13px;
+  text-align: center;
+  padding: 18px 5px;
+}
+
+.transaction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #263750;
+}
+
+.transaction-item:last-child {
+  border-bottom: none;
+}
+
+.transaction-info {
+  text-align: left;
+  min-width: 0;
+}
+
+.transaction-info h4 {
+  color: #ffffff;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.transaction-info small {
+  color: #91a1b9;
+  font-size: 11px;
+}
+
+.transaction-amount {
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.transaction-amount.positive {
+  color: #45e6a0;
+}
+
+.transaction-amount.negative {
+  color: #ff7777;
+}
+
+/* PROFIL PENGGUNA */
+#profileSection {
+  scroll-margin-top: 25px;
+}
+
+#profileSection .mining-card {
+  text-align: center;
+}
+
+#profileName {
+  color: #ffd36d;
+  font-size: 21px;
+  margin-bottom: 15px;
+}
+
+#profileEmail {
+  display: block;
+  color: #ffffff;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+
+#profileUid {
+  display: block;
+  color: #91a1b9;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+
+#profileSection hr {
+  border: none;
+  border-top: 1px solid #263750;
+  margin: 20px 0;
+}
+
+#profileSection p {
+  margin-top: 12px;
+}
+
+/* PEMISAH */
+.mining-card hr {
+  border: none;
+  border-top: 1px solid #263750;
+  margin: 20px 0;
+}
+
+/* INPUT AKUN */
+input {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+  border: 1px solid #30425d;
+  border-radius: 10px;
+  background: #080d18;
+  color: #ffffff;
+  outline: none;
+  font-size: 14px;
+}
+
+input:focus {
+  border-color: #ffd36d;
+}
+
+input::placeholder {
+  color: #71839d;
+}
+
+/* RESPONSIVE */
+@media (max-width: 380px) {
+  .container {
+    padding: 13px;
+  }
+
+  .balance-card > h1 {
+    font-size: 29px;
+  }
+
+  .stat-card h3 {
+    font-size: 14px;
+  }
+
+  .mining-card {
+    padding: 17px;
+  }
+
+  .transaction-item {
+    gap: 7px;
+  }
 }

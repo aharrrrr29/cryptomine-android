@@ -22,6 +22,57 @@
   </header>
 
   <main class="container">
+    
+<section class="section" id="authSection">
+  <div class="section-heading">
+    <h2>Akun CryptoMine</h2>
+  </div>
+
+  <div class="mining-card">
+    <h3 id="authTitle">Daftar Akun</h3>
+
+    <input
+      id="displayName"
+      type="text"
+      placeholder="Nama pengguna"
+      autocomplete="name"
+      style="width:100%;padding:13px;margin:12px 0;border-radius:8px;"
+    >
+
+    <input
+      id="email"
+      type="email"
+      placeholder="Alamat email"
+      autocomplete="email"
+      style="width:100%;padding:13px;margin:8px 0;border-radius:8px;"
+    >
+
+    <input
+      id="password"
+      type="password"
+      placeholder="Password minimal 6 karakter"
+      autocomplete="new-password"
+      style="width:100%;padding:13px;margin:8px 0;border-radius:8px;"
+    >
+
+    <button id="registerButton" class="primary-btn">
+      DAFTAR
+    </button>
+
+    <button id="loginButton" class="secondary-btn">
+      LOGIN
+    </button>
+
+    <button id="logoutButton" class="secondary-btn" hidden>
+      LOGOUT
+    </button>
+
+    <p id="authMessage" style="margin-top:15px;">
+      Silakan daftar atau login.
+    </p>
+  </div>
+</section>
+
 
     <section class="welcome">
       <p>WELCOME BACK</p>
@@ -120,6 +171,6 @@
     <div>👤<small>Profile</small></div>
   </nav>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

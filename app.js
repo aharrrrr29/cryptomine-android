@@ -780,28 +780,36 @@ getElement("menuWallet")?.addEventListener("click", () => {
 // NAVIGASI BAWAH
 // =====================================
 
+function setActiveNav(activeId) {
+  document.querySelectorAll(".bottom-nav button")
+    .forEach((button) => {
+      button.classList.toggle(
+        "active",
+        button.id === activeId
+      );
+    });
+}
+
 getElement("navHome")?.addEventListener("click", () => {
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  setActiveNav("navHome");
 });
 
 getElement("navMining")?.addEventListener("click", () => {
   scrollToSection("miningSection");
+  setActiveNav("navMining");
 });
 
 getElement("navRewards")?.addEventListener("click", () => {
   scrollToSection("rewardsSection");
+  setActiveNav("navRewards");
 });
 
 getElement("navProfile")?.addEventListener("click", () => {
   scrollToSection("authSection");
+  setActiveNav("navProfile");
 });
 
-getElement("profileButton")?.addEventListener("click", () => {
-  scrollToSection("authSection");
-});
 
 // =====================================
 // MULAI DASHBOARD

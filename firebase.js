@@ -1,8 +1,11 @@
-
-import { initializeApp } from
+import { getApp, getApps, initializeApp } from
   "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 
-import { getAuth } from
+import {
+  browserLocalPersistence,
+  getAuth,
+  initializeAuth
+} from
   "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import { getFirestore } from
@@ -14,10 +17,32 @@ const firebaseConfig = {
   projectId: "cryptomine-app",
   storageBucket: "cryptomine-app.firebasestorage.app",
   messagingSenderId: "670861784159",
-  appId: "1:670861784159:web:c980d1d7f56aac169b97ea",
+  appId: "1:670861784159:web:c980d1d7f56aac169b97ea"
 };
 
-const app = initializeApp(firebaseConfig);
+function createFirebaseApp(config) {
+  const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
+  const missing = requiredKeys.filter((key) => !config[key]);
 
-export const auth = getAuth(app);
+  if (missing.length > 0) {
+    throw new Error(
+      `Konfigurasi Firebase tidak lengkap. Field kosong: ${missing.join(", ")}`
+    );
+  }
+
+  return getApps().length > 0 ? getApp() : initializeApp(config);
+}
+
+function createAuthInstance(appInstance) {
+  try {
+    return initializeAuth(appInstance, {
+      persistence: browserLocalPersistence
+    });
+  } catch {
+    return getAuth(appInstance);
+  }
+}
+
+export const app = createFirebaseApp(firebaseConfig);
+export const auth = createAuthInstance(app);
 export const db = getFirestore(app);

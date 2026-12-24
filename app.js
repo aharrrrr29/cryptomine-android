@@ -37,6 +37,7 @@ const checkinButton = getElement("checkinButton");
 const displayNameInput = getElement("displayName");
 const emailInput = getElement("email");
 const passwordInput = getElement("password");
+const referralInput = getElement("referralInput");
 
 const registerButton = getElement("registerButton");
 const loginButton = getElement("loginButton");
@@ -44,12 +45,26 @@ const logoutButton = getElement("logoutButton");
 
 const authMessage = getElement("authMessage");
 
+const loginMissionButton = getElement("loginMissionButton");
+const miningMissionButton = getElement("miningMissionButton");
+
+const loginMissionStatus = getElement("loginMissionStatus");
+const miningMissionStatus = getElement("miningMissionStatus");
+
+const referralCodeElement = getElement("referralCode");
+const copyReferralButton = getElement("copyReferralButton");
+const referralMessage = getElement("referralMessage");
+
 // ========================================
 // 2. KONFIGURASI
 // ========================================
 
 const MINING_DURATION = 60 * 60 * 1000;
+
 const CHECKIN_REWARD = 0.1;
+const LOGIN_MISSION_REWARD = 0.05;
+const MINING_MISSION_REWARD = 0.2;
+const REFERRAL_REWARD = 3;
 
 const MACHINE_RATES = {
   1: 1,
@@ -88,6 +103,12 @@ let startTime = 0;
 
 let miningInterval = null;
 let completionInProgress = false;
+
+let loginMissionDate = "";
+let miningMissionReadyDate = "";
+let miningMissionClaimDate = "";
+
+let currentReferralCode = "";
 
 // ========================================
 // 4. FUNGSI DASAR
@@ -154,41 +175,7 @@ function showError(error) {
 }
 
 // ========================================
-// 5. DATABASE
-// ========================================
-
-// Fungsi penyimpanan umum.
-// Operasi saldo penting menggunakan transaksi
-// agar tidak mudah mengalami penulisan ganda.
-
-async function saveUserData(extra = {}) {
-  if (!currentUser) return false;
-
-  try {
-    await setDoc(
-      doc(db, "users", currentUser.uid),
-      {
-        coins,
-        totalMining: total,
-        reward,
-        machineLevel,
-        lastCheckin,
-        ...extra,
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-
-    return true;
-
-  } catch (error) {
-    showError(error);
-    return false;
-  }
-}
-
-// ========================================
-// 6. DASHBOARD
+// 5. DASHBOARD
 // ========================================
 
 function updateDashboard() {
@@ -198,7 +185,7 @@ function updateDashboard() {
 
   if (rewardBalance) {
     rewardBalance.textContent =
-      "Rp" + reward.toLocaleString("id-ID");
+      reward.toFixed(4) + " CMC";
   }
 
   if (totalMining) {
@@ -215,7 +202,7 @@ function updateDashboard() {
 }
 
 // ========================================
-// 7. UPGRADE DISPLAY
+// 6. UPGRADE DISPLAY
 // ========================================
 
 function updateUpgradeDisplay() {
@@ -266,7 +253,7 @@ function updateUpgradeDisplay() {
 }
 
 // ========================================
-// 8. STOP MINING
+// 7. STOP MINING
 // ========================================
 
 function clearMiningTimer() {
@@ -305,7 +292,7 @@ function stopMining(status = "Idle") {
 }
 
 // ========================================
-// 9. TAMPILAN TIMER MINING
+// 8. TIMER MINING
 // ========================================
 
 function updateMiningDisplay() {
@@ -354,6 +341,76 @@ function updateMiningDisplay() {
   updateUpgradeDisplay();
 }
 
+function runMiningTimer() {
+  clearMiningTimer();
+
+  mining = true;
+
+  updateMiningDisplay();
+
+  miningInterval = setInterval(async () => {
+    if (!mining) return;
+
+    if (Date.now() - startTime >= MINING_DURATION) {
+      await completeMining();
+    } else {
+      updateMiningDisplay();
+    }
+  }, 1000);
+}
+
+// ========================================
+// 9. MISI MINING DISPLAY
+// ========================================
+
+function updateMissionDisplay() {
+  const today = getToday();
+
+  if (loginMissionButton) {
+    const claimed = loginMissionDate === today;
+
+    loginMissionButton.disabled =
+      !currentUser || claimed;
+
+    loginMissionButton.textContent =
+      claimed ? "SUDAH DIKLAIM" : "KLAIM MISI";
+  }
+
+  if (loginMissionStatus) {
+    loginMissionStatus.textContent =
+      loginMissionDate === today
+        ? "Misi login hari ini sudah diklaim."
+        : "Hadiah tersedia: 0.0500 CMC";
+  }
+
+  if (miningMissionButton) {
+    const ready = miningMissionReadyDate === today;
+    const claimed = miningMissionClaimDate === today;
+
+    miningMissionButton.disabled =
+      !currentUser || !ready || claimed;
+
+    miningMissionButton.textContent =
+      claimed
+        ? "SUDAH DIKLAIM"
+        : ready
+          ? "KLAIM MISI"
+          : "BELUM SELESAI";
+  }
+
+  if (miningMissionStatus) {
+    const ready = miningMissionReadyDate === today;
+    const claimed = miningMissionClaimDate === today;
+
+    miningMissionStatus.textContent =
+      claimed
+        ? "Hadiah misi hari ini sudah diklaim."
+        : ready
+          ? "Mining selesai! Hadiah siap diklaim."
+          : "Selesaikan satu sesi mining terlebih dahulu.";
+  }
+}
+
 // ========================================
 // 10. MENYELESAIKAN MINING
 // ========================================
@@ -388,9 +445,7 @@ async function completeMining() {
         const savedStart =
           Number(data.miningStartedAt) || 0;
 
-        if (!savedStart) {
-          return null;
-        }
+        if (!savedStart) return null;
 
         if (Date.now() - savedStart < MINING_DURATION) {
           return null;
@@ -411,6 +466,7 @@ async function completeMining() {
           totalMining: newTotal,
           miningStartedAt: null,
           miningRateAtStart: null,
+          miningMissionReadyDate: getToday(),
           updatedAt: serverTimestamp()
         });
 
@@ -448,6 +504,8 @@ async function completeMining() {
     coins = result.coins;
     total = result.total;
 
+    miningMissionReadyDate = getToday();
+
     mining = false;
     startTime = 0;
 
@@ -470,6 +528,7 @@ async function completeMining() {
     }
 
     updateDashboard();
+    updateMissionDisplay();
 
     setMessage(
       `Mining selesai! Kamu mendapatkan ${result.earned} CMC.`
@@ -504,31 +563,7 @@ async function completeMining() {
 }
 
 // ========================================
-// 11. TIMER MINING
-// ========================================
-
-function runMiningTimer() {
-  clearMiningTimer();
-
-  mining = true;
-
-  updateMiningDisplay();
-
-  miningInterval = setInterval(async () => {
-    if (!mining) return;
-
-    if (
-      Date.now() - startTime >= MINING_DURATION
-    ) {
-      await completeMining();
-    } else {
-      updateMiningDisplay();
-    }
-  }, 1000);
-}
-
-// ========================================
-// 12. MULAI MINING
+// 11. MULAI MINING
 // ========================================
 
 async function startMining() {
@@ -625,7 +660,7 @@ async function startMining() {
 mineButton?.addEventListener("click", startMining);
 
 // ========================================
-// 13. UPGRADE MACHINE
+// 12. UPGRADE MACHINE
 // ========================================
 
 async function upgradeMachine() {
@@ -736,7 +771,7 @@ getElement("upgradeButton")?.addEventListener(
 );
 
 // ========================================
-// 14. DAILY CHECK-IN
+// 13. DAILY CHECK-IN
 // ========================================
 
 async function claimDailyReward() {
@@ -766,9 +801,7 @@ async function claimDailyReward() {
         const data = snapshot.data();
 
         if (data.lastCheckin === today) {
-          throw new Error(
-            "Kamu sudah check-in hari ini!"
-          );
+          throw new Error("Kamu sudah check-in hari ini!");
         }
 
         const newCoins =
@@ -819,7 +852,252 @@ checkinButton?.addEventListener(
 );
 
 // ========================================
-// 15. LOAD DATA PENGGUNA
+// 14. MISI LOGIN HARIAN
+// ========================================
+
+async function claimLoginMission() {
+  if (!currentUser) {
+    alert("Silakan login terlebih dahulu!");
+    return;
+  }
+
+  const user = currentUser;
+  const userRef = doc(db, "users", user.uid);
+  const today = getToday();
+
+  if (loginMissionButton) {
+    loginMissionButton.disabled = true;
+  }
+
+  try {
+    const result = await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot = await transaction.get(userRef);
+
+        if (!snapshot.exists()) {
+          throw new Error("Data pengguna tidak ditemukan.");
+        }
+
+        const data = snapshot.data();
+
+        if (data.loginMissionDate === today) {
+          throw new Error("Misi login sudah diklaim hari ini.");
+        }
+
+        const newCoins =
+          (Number(data.coins) || 0) + LOGIN_MISSION_REWARD;
+
+        transaction.update(userRef, {
+          coins: newCoins,
+          loginMissionDate: today,
+          updatedAt: serverTimestamp()
+        });
+
+        return newCoins;
+      }
+    );
+
+    if (currentUser?.uid !== user.uid) return;
+
+    coins = result;
+    loginMissionDate = today;
+
+    updateDashboard();
+    updateMissionDisplay();
+
+    alert("Berhasil! Kamu mendapatkan 0.05 CMC.");
+
+  } catch (error) {
+    showError(error);
+    updateMissionDisplay();
+  }
+}
+
+loginMissionButton?.addEventListener(
+  "click",
+  claimLoginMission
+);
+
+// ========================================
+// 15. MISI SELESAIKAN MINING
+// ========================================
+
+async function claimMiningMission() {
+  if (!currentUser) {
+    alert("Silakan login terlebih dahulu!");
+    return;
+  }
+
+  const user = currentUser;
+  const userRef = doc(db, "users", user.uid);
+  const today = getToday();
+
+  if (miningMissionButton) {
+    miningMissionButton.disabled = true;
+  }
+
+  try {
+    const result = await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot = await transaction.get(userRef);
+
+        if (!snapshot.exists()) {
+          throw new Error("Data pengguna tidak ditemukan.");
+        }
+
+        const data = snapshot.data();
+
+        if (data.miningMissionReadyDate !== today) {
+          throw new Error(
+            "Selesaikan mining terlebih dahulu."
+          );
+        }
+
+        if (data.miningMissionClaimDate === today) {
+          throw new Error(
+            "Hadiah misi mining sudah diklaim hari ini."
+          );
+        }
+
+        const newCoins =
+          (Number(data.coins) || 0) + MINING_MISSION_REWARD;
+
+        transaction.update(userRef, {
+          coins: newCoins,
+          miningMissionClaimDate: today,
+          updatedAt: serverTimestamp()
+        });
+
+        return newCoins;
+      }
+    );
+
+    if (currentUser?.uid !== user.uid) return;
+
+    coins = result;
+    miningMissionClaimDate = today;
+
+    updateDashboard();
+    updateMissionDisplay();
+
+    alert("Berhasil! Kamu mendapatkan 0.2 CMC.");
+
+  } catch (error) {
+    showError(error);
+    updateMissionDisplay();
+  }
+}
+
+miningMissionButton?.addEventListener(
+  "click",
+  claimMiningMission
+);
+
+// ========================================
+// 16. REFERRAL CODE
+// ========================================
+
+function makeReferralCode(uid) {
+  return "CMC" + uid.slice(0, 8).toUpperCase();
+}
+
+async function ensureReferralCode(user) {
+  const userRef = doc(db, "users", user.uid);
+  const userSnapshot = await getDoc(userRef);
+
+  if (!userSnapshot.exists()) {
+    throw new Error("Data pengguna tidak ditemukan.");
+  }
+
+  const data = userSnapshot.data();
+
+  if (data.referralCode) {
+    currentReferralCode = data.referralCode;
+  } else {
+    const code = makeReferralCode(user.uid);
+    const codeRef = doc(db, "referralCodes", code);
+
+    await runTransaction(db, async (transaction) => {
+      const freshUser = await transaction.get(userRef);
+      const freshCode = await transaction.get(codeRef);
+
+      if (!freshUser.exists()) {
+        throw new Error("Data pengguna tidak ditemukan.");
+      }
+
+      const freshData = freshUser.data();
+
+      if (freshData.referralCode) {
+        return;
+      }
+
+      if (freshCode.exists()) {
+        throw new Error("Kode referral sudah digunakan.");
+      }
+
+      transaction.set(codeRef, {
+        uid: user.uid,
+        createdAt: serverTimestamp()
+      });
+
+      transaction.update(userRef, {
+        referralCode: code,
+        updatedAt: serverTimestamp()
+      });
+    });
+
+    const updatedSnapshot = await getDoc(userRef);
+    currentReferralCode =
+      updatedSnapshot.data()?.referralCode || code;
+  }
+
+  if (referralCodeElement) {
+    referralCodeElement.textContent = currentReferralCode;
+  }
+
+  if (copyReferralButton) {
+    copyReferralButton.disabled = false;
+  }
+
+  if (referralMessage) {
+    referralMessage.textContent =
+      "Bagikan kode ini kepada teman Anda.";
+  }
+}
+
+copyReferralButton?.addEventListener(
+  "click",
+  async () => {
+    if (!currentReferralCode) {
+      alert("Kode referral belum tersedia.");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(
+        currentReferralCode
+      );
+
+      if (referralMessage) {
+        referralMessage.textContent =
+          "Kode referral berhasil disalin!";
+      }
+
+    } catch (error) {
+      console.error("Copy referral error:", error);
+
+      if (referralMessage) {
+        referralMessage.textContent =
+          "Gagal menyalin. Silakan salin kode secara manual.";
+      }
+    }
+  }
+);
+
+// ========================================
+// 17. LOAD DATA PENGGUNA
 // ========================================
 
 async function loadUserStats(uid) {
@@ -829,7 +1107,7 @@ async function loadUserStats(uid) {
 
   try {
     const userRef = doc(db, "users", uid);
-    const snapshot = await getDoc(userRef);
+    let snapshot = await getDoc(userRef);
 
     if (currentUser?.uid !== uid) return;
 
@@ -845,64 +1123,68 @@ async function loadUserStats(uid) {
         lastCheckin: "",
         miningStartedAt: null,
         miningRateAtStart: null,
+        loginMissionDate: "",
+        miningMissionReadyDate: "",
+        miningMissionClaimDate: "",
         createdAt: serverTimestamp()
       });
 
-      if (currentUser?.uid !== uid) return;
-
-      coins = 0;
-      total = 0;
-      reward = 0;
-      machineLevel = 1;
-      lastCheckin = "";
-
-    } else {
-      const data = snapshot.data();
-
-      coins = Number(data.coins) || 0;
-      total = Number(data.totalMining) || 0;
-      reward = Number(data.reward) || 0;
-
-      machineLevel = Math.min(
-        MAX_MACHINE_LEVEL,
-        Math.max(1, Number(data.machineLevel) || 1)
-      );
-
-      lastCheckin =
-        typeof data.lastCheckin === "string"
-          ? data.lastCheckin
-          : "";
-
-      startTime =
-        Number(data.miningStartedAt) || 0;
-
-      miningRateAtStart =
-        Number(data.miningRateAtStart) ||
-        getMiningRate(machineLevel);
+      snapshot = await getDoc(userRef);
     }
 
-    updateDashboard();
+    if (currentUser?.uid !== uid) return;
 
-    // Periksa timer mining tersimpan.
+    const data = snapshot.data();
+
+    coins = Number(data.coins) || 0;
+    total = Number(data.totalMining) || 0;
+    reward = Number(data.reward) || 0;
+
+    machineLevel = Math.min(
+      MAX_MACHINE_LEVEL,
+      Math.max(1, Number(data.machineLevel) || 1)
+    );
+
+    lastCheckin =
+      typeof data.lastCheckin === "string"
+        ? data.lastCheckin
+        : "";
+
+    loginMissionDate =
+      data.loginMissionDate || "";
+
+    miningMissionReadyDate =
+      data.miningMissionReadyDate || "";
+
+    miningMissionClaimDate =
+      data.miningMissionClaimDate || "";
+
+    startTime =
+      Number(data.miningStartedAt) || 0;
+
+    miningRateAtStart =
+      Number(data.miningRateAtStart) ||
+      getMiningRate(machineLevel);
+
+    updateDashboard();
+    updateMissionDisplay();
+
+    // Periksa mining yang tersimpan.
 
     if (startTime > 0) {
-      if (
-        Date.now() - startTime >= MINING_DURATION
-      ) {
+      if (Date.now() - startTime >= MINING_DURATION) {
         mining = true;
         await completeMining();
-
       } else {
         runMiningTimer();
       }
-
     } else {
       stopMining("Idle");
     }
 
     if (currentUser?.uid !== uid) return;
 
-    // Status Daily Check-in.
+    // Check-in harian.
 
     if (checkinButton) {
       const claimed = lastCheckin === getToday();
@@ -912,7 +1194,10 @@ async function loadUserStats(uid) {
         claimed ? "Sudah Klaim" : "Klaim";
     }
 
+    await ensureReferralCode(user);
+
     updateDashboard();
+    updateMissionDisplay();
 
   } catch (error) {
     console.error("Load user error:", error);
@@ -923,7 +1208,7 @@ async function loadUserStats(uid) {
 }
 
 // ========================================
-// 16. REGISTRASI
+// 18. REGISTRASI
 // ========================================
 
 registerButton?.addEventListener(
@@ -938,6 +1223,9 @@ registerButton?.addEventListener(
     const password =
       passwordInput?.value || "";
 
+    const enteredReferralCode =
+      referralInput?.value.trim().toUpperCase() || "";
+
     if (!name || !email || !password) {
       setMessage(
         "Lengkapi nama, email, dan password."
@@ -946,9 +1234,7 @@ registerButton?.addEventListener(
     }
 
     if (password.length < 6) {
-      setMessage(
-        "Password minimal 6 karakter."
-      );
+      setMessage("Password minimal 6 karakter.");
       return;
     }
 
@@ -956,6 +1242,30 @@ registerButton?.addEventListener(
     setMessage("Membuat akun...");
 
     try {
+      let inviterUid = "";
+
+      // Periksa kode referral jika diisi.
+
+      if (enteredReferralCode) {
+        const codeRef = doc(
+          db,
+          "referralCodes",
+          enteredReferralCode
+        );
+
+        const codeSnapshot = await getDoc(codeRef);
+
+        if (!codeSnapshot.exists()) {
+          throw new Error("Kode referral tidak ditemukan.");
+        }
+
+        inviterUid = codeSnapshot.data().uid || "";
+
+        if (!inviterUid) {
+          throw new Error("Kode referral tidak valid.");
+        }
+      }
+
       const result =
         await createUserWithEmailAndPassword(
           auth,
@@ -963,11 +1273,21 @@ registerButton?.addEventListener(
           password
         );
 
-      await setDoc(
-        doc(db, "users", result.user.uid),
-        {
-          uid: result.user.uid,
-          email: result.user.email,
+      const newUser = result.user;
+      const userRef = doc(db, "users", newUser.uid);
+      const ownCode = makeReferralCode(newUser.uid);
+      const ownCodeRef = doc(db, "referralCodes", ownCode);
+
+      await runTransaction(db, async (transaction) => {
+        const codeSnapshot = await transaction.get(ownCodeRef);
+
+        if (codeSnapshot.exists()) {
+          throw new Error("Terjadi konflik kode referral.");
+        }
+
+        transaction.set(userRef, {
+          uid: newUser.uid,
+          email: newUser.email || email,
           displayName: name,
           coins: 0,
           totalMining: 0,
@@ -976,17 +1296,35 @@ registerButton?.addEventListener(
           lastCheckin: "",
           miningStartedAt: null,
           miningRateAtStart: null,
+          loginMissionDate: "",
+          miningMissionReadyDate: "",
+          miningMissionClaimDate: "",
+          referralCode: ownCode,
+          invitedBy: inviterUid || null,
+          referralRewardStatus: inviterUid
+            ? "pending"
+            : null,
           createdAt: serverTimestamp()
-        },
-        { merge: true }
-      );
+        });
+
+        transaction.set(ownCodeRef, {
+          uid: newUser.uid,
+          createdAt: serverTimestamp()
+        });
+      });
 
       if (passwordInput) {
         passwordInput.value = "";
       }
 
+      if (referralInput) {
+        referralInput.value = "";
+      }
+
       setMessage(
-        "Pendaftaran berhasil! Selamat datang di CryptoMine."
+        inviterUid
+          ? "Pendaftaran berhasil! Referral tercatat dan menunggu validasi."
+          : "Pendaftaran berhasil! Selamat datang di CryptoMine."
       );
 
     } catch (error) {
@@ -999,7 +1337,7 @@ registerButton?.addEventListener(
 );
 
 // ========================================
-// 17. LOGIN
+// 19. LOGIN
 // ========================================
 
 loginButton?.addEventListener(
@@ -1042,7 +1380,7 @@ loginButton?.addEventListener(
 );
 
 // ========================================
-// 18. LOGOUT
+// 20. LOGOUT
 // ========================================
 
 logoutButton?.addEventListener(
@@ -1070,7 +1408,7 @@ logoutButton?.addEventListener(
 );
 
 // ========================================
-// 19. STATUS LOGIN
+// 21. STATUS LOGIN
 // ========================================
 
 onAuthStateChanged(auth, async (user) => {
@@ -1103,6 +1441,10 @@ onAuthStateChanged(auth, async (user) => {
       displayNameInput.hidden = true;
     }
 
+    if (referralInput) {
+      referralInput.hidden = true;
+    }
+
     if (mineButton) {
       mineButton.disabled = true;
     }
@@ -1117,13 +1459,21 @@ onAuthStateChanged(auth, async (user) => {
     coins = 0;
     total = 0;
     reward = 0;
+
     machineLevel = 1;
     miningRateAtStart = 1;
     lastCheckin = "";
 
+    loginMissionDate = "";
+    miningMissionReadyDate = "";
+    miningMissionClaimDate = "";
+
+    currentReferralCode = "";
+
     stopMining("Belum login");
 
     updateDashboard();
+    updateMissionDisplay();
 
     setMessage("Silakan daftar atau login.");
 
@@ -1143,15 +1493,33 @@ onAuthStateChanged(auth, async (user) => {
       displayNameInput.hidden = false;
     }
 
+    if (referralInput) {
+      referralInput.hidden = false;
+    }
+
     if (checkinButton) {
       checkinButton.disabled = true;
       checkinButton.textContent = "Klaim";
+    }
+
+    if (referralCodeElement) {
+      referralCodeElement.textContent =
+        "Login untuk melihat kode";
+    }
+
+    if (copyReferralButton) {
+      copyReferralButton.disabled = true;
+    }
+
+    if (referralMessage) {
+      referralMessage.textContent =
+        "Login untuk melihat kode referral.";
     }
   }
 });
 
 // ========================================
-// 20. MENU UTAMA
+// 22. NAVIGASI MENU
 // ========================================
 
 function scrollToSection(id) {
@@ -1184,12 +1552,12 @@ getElement("menuUpgrade")?.addEventListener(
 
 getElement("menuMissions")?.addEventListener(
   "click",
-  () => openFeature("Missions")
+  () => scrollToSection("missionsSection")
 );
 
 getElement("menuReferral")?.addEventListener(
   "click",
-  () => openFeature("Referral")
+  () => scrollToSection("referralSection")
 );
 
 getElement("menuPremium")?.addEventListener(
@@ -1203,7 +1571,7 @@ getElement("menuWallet")?.addEventListener(
 );
 
 // ========================================
-// 21. NAVIGASI BAWAH
+// 23. NAVIGASI BAWAH
 // ========================================
 
 function setActiveNav(activeId) {
@@ -1254,13 +1622,12 @@ getElement("navProfile")?.addEventListener(
 );
 
 // ========================================
-// 22. MULAI APLIKASI
+// 24. MULAI APLIKASI
 // ========================================
 
 updateDashboard();
+updateMissionDisplay();
 
 stopMining("Memeriksa akun...");
 
-console.log(
-  "CryptoMine berhasil dimuat."
-);
+console.log("CryptoMine berhasil dimuat.");

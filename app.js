@@ -1,3 +1,4 @@
+
 import { auth, db } from "./firebase.js";
 
 import {
@@ -46,13 +47,9 @@ const logoutButton = $("logoutButton");
 const displayNameInput = $("displayName");
 const emailInput = $("email");
 const passwordInput = $("password");
-const referralInput = $("referralInput");
 
 const loginMissionButton = $("loginMissionButton");
 const miningMissionButton = $("miningMissionButton");
-
-const referralCodeElement = $("referralCode");
-const copyReferralButton = $("copyReferralButton");
 
 const transactionList = $("transactionHistoryList");
 
@@ -103,7 +100,6 @@ let startTime = 0;
 
 let miningInterval = null;
 let completionInProgress = false;
-let authVersion = 0;
 
 // ==========================================
 // 4. FUNGSI DASAR
@@ -132,11 +128,6 @@ function setMessage(message) {
   if (element) element.textContent = message;
 }
 
-function setReferralMessage(message) {
-  const element = $("referralMessage");
-  if (element) element.textContent = message;
-}
-
 function showError(error) {
   console.error("CryptoMine Error:", error);
 
@@ -149,7 +140,7 @@ function showError(error) {
     "auth/operation-not-allowed": "Aktifkan Email/Password di Firebase.",
     "permission-denied": "Akses database ditolak. Periksa Firestore Rules.",
     "unavailable": "Server tidak tersedia. Coba lagi.",
-    "failed-precondition": "Periksa konfigurasi database Firebase."
+    "failed-precondition": "Periksa konfigurasi Firebase."
   };
 
   setMessage(
@@ -274,9 +265,7 @@ async function updateProfileDisplay() {
   const user = currentUser;
 
   try {
-    const snapshot = await getDoc(
-      doc(db, "users", user.uid)
-    );
+    const snapshot = await getDoc(doc(db, "users", user.uid));
 
     if (!snapshot.exists()) return;
     if (currentUser?.uid !== user.uid) return;
@@ -525,61 +514,51 @@ async function completeMining() {
   const userRef = doc(db, "users", user.uid);
 
   try {
-    const result = await runTransaction(
-      db,
-      async transaction => {
-        const snapshot = await transaction.get(userRef);
+    const result = await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(userRef);
 
-        if (!snapshot.exists()) {
-          throw new Error("Data pengguna tidak ditemukan.");
-        }
-
-        const data = snapshot.data();
-        const savedStart = Number(data.miningStartedAt) || 0;
-
-        if (!savedStart) return null;
-
-        if (Date.now() - savedStart < MINING_DURATION) {
-          return null;
-        }
-
-        const earned =
-          Number(data.miningRateAtStart) ||
-          getMiningRate(Number(data.machineLevel) || 1);
-
-        const newCoins =
-          (Number(data.coins) || 0) + earned;
-
-        const newTotal =
-          (Number(data.totalMining) || 0) + earned;
-
-        transaction.update(userRef, {
-          coins: newCoins,
-          totalMining: newTotal,
-          miningStartedAt: null,
-          miningRateAtStart: null,
-          miningMissionAvailableDate: getToday(),
-          updatedAt: serverTimestamp()
-        });
-
-        const historyRef = doc(
-          collection(db, "users", user.uid, "transactions")
-        );
-
-        transaction.set(historyRef, {
-          type: "mining",
-          description: "Hasil mining",
-          amount: earned,
-          createdAt: serverTimestamp()
-        });
-
-        return {
-          coins: newCoins,
-          total: newTotal,
-          earned
-        };
+      if (!snapshot.exists()) {
+        throw new Error("Data pengguna tidak ditemukan.");
       }
-    );
+
+      const data = snapshot.data();
+      const savedStart = Number(data.miningStartedAt) || 0;
+
+      if (!savedStart) return null;
+
+      if (Date.now() - savedStart < MINING_DURATION) {
+        return null;
+      }
+
+      const earned =
+        Number(data.miningRateAtStart) ||
+        getMiningRate(Number(data.machineLevel) || 1);
+
+      const newCoins = (Number(data.coins) || 0) + earned;
+      const newTotal = (Number(data.totalMining) || 0) + earned;
+
+      transaction.update(userRef, {
+        coins: newCoins,
+        totalMining: newTotal,
+        miningStartedAt: null,
+        miningRateAtStart: null,
+        miningMissionAvailableDate: getToday(),
+        updatedAt: serverTimestamp()
+      });
+
+      const historyRef = doc(
+        collection(db, "users", user.uid, "transactions")
+      );
+
+      transaction.set(historyRef, {
+        type: "mining",
+        description: "Hasil mining",
+        amount: earned,
+        createdAt: serverTimestamp()
+      });
+
+      return { coins: newCoins, total: newTotal, earned };
+    });
 
     if (currentUser?.uid !== user.uid) return;
 
@@ -594,13 +573,8 @@ async function completeMining() {
     mining = false;
     startTime = 0;
 
-    if (miningProgress) {
-      miningProgress.style.width = "100%";
-    }
-
-    if (miningStatus) {
-      miningStatus.textContent = "Selesai";
-    }
+    if (miningProgress) miningProgress.style.width = "100%";
+    if (miningStatus) miningStatus.textContent = "Selesai";
 
     if (miningTimer) {
       miningTimer.textContent =
@@ -613,7 +587,6 @@ async function completeMining() {
     }
 
     updateDashboard();
-
     await updateMissionDisplay();
     await loadTransactionHistory();
 
@@ -627,9 +600,7 @@ async function completeMining() {
     mining = false;
     startTime = 0;
 
-    if (miningStatus) {
-      miningStatus.textContent = "Gagal menyimpan";
-    }
+    if (miningStatus) miningStatus.textContent = "Gagal menyimpan";
 
     if (miningTimer) {
       miningTimer.textContent =
@@ -663,46 +634,43 @@ async function startMining() {
   mineButton.textContent = "MEMULAI...";
 
   try {
-    const result = await runTransaction(
-      db,
-      async transaction => {
-        const snapshot = await transaction.get(userRef);
+    const result = await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(userRef);
 
-        if (!snapshot.exists()) {
-          throw new Error("Data pengguna tidak ditemukan.");
-        }
-
-        const data = snapshot.data();
-        const existingStart = Number(data.miningStartedAt) || 0;
-
-        if (existingStart > 0) {
-          if (Date.now() - existingStart >= MINING_DURATION) {
-            throw new Error(
-              "Mining sebelumnya telah selesai. Muat ulang halaman."
-            );
-          }
-
-          return {
-            startedAt: existingStart,
-            rate: Number(data.miningRateAtStart) ||
-              getMiningRate(Number(data.machineLevel) || 1)
-          };
-        }
-
-        const level = Number(data.machineLevel) || 1;
-        const rate = getMiningRate(level);
-        const startedAt = Date.now();
-
-        transaction.update(userRef, {
-          miningStartedAt: startedAt,
-          miningRateAtStart: rate,
-          machineLevel: level,
-          updatedAt: serverTimestamp()
-        });
-
-        return { startedAt, rate };
+      if (!snapshot.exists()) {
+        throw new Error("Data pengguna tidak ditemukan.");
       }
-    );
+
+      const data = snapshot.data();
+      const existingStart = Number(data.miningStartedAt) || 0;
+
+      if (existingStart > 0) {
+        if (Date.now() - existingStart >= MINING_DURATION) {
+          throw new Error(
+            "Mining sebelumnya telah selesai. Muat ulang halaman."
+          );
+        }
+
+        return {
+          startedAt: existingStart,
+          rate: Number(data.miningRateAtStart) ||
+            getMiningRate(Number(data.machineLevel) || 1)
+        };
+      }
+
+      const level = Number(data.machineLevel) || 1;
+      const rate = getMiningRate(level);
+      const startedAt = Date.now();
+
+      transaction.update(userRef, {
+        miningStartedAt: startedAt,
+        miningRateAtStart: rate,
+        machineLevel: level,
+        updatedAt: serverTimestamp()
+      });
+
+      return { startedAt, rate };
+    });
 
     if (currentUser?.uid !== user.uid) return;
 
@@ -710,7 +678,6 @@ async function startMining() {
     miningRateAtStart = result.rate;
 
     runMiningTimer();
-
     setMessage("Mining berhasil dimulai!");
 
   } catch (error) {
@@ -752,62 +719,55 @@ async function upgradeMachine() {
   upgradeButton.textContent = "MEMPROSES...";
 
   try {
-    const result = await runTransaction(
-      db,
-      async transaction => {
-        const snapshot = await transaction.get(userRef);
+    const result = await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(userRef);
 
-        if (!snapshot.exists()) {
-          throw new Error("Data pengguna tidak ditemukan.");
-        }
-
-        const data = snapshot.data();
-
-        const currentCoins = Number(data.coins) || 0;
-        const currentLevel = Number(data.machineLevel) || 1;
-
-        if (Number(data.miningStartedAt) > 0) {
-          throw new Error("Selesaikan mining sebelum upgrade.");
-        }
-
-        if (currentLevel >= MAX_MACHINE_LEVEL) {
-          throw new Error("Level sudah maksimum.");
-        }
-
-        const cost = getUpgradeCost(currentLevel);
-
-        if (currentCoins < cost) {
-          throw new Error(
-            `Saldo tidak cukup. Dibutuhkan ${cost} CMC.`
-          );
-        }
-
-        const newLevel = currentLevel + 1;
-        const newCoins = currentCoins - cost;
-
-        transaction.update(userRef, {
-          coins: newCoins,
-          machineLevel: newLevel,
-          updatedAt: serverTimestamp()
-        });
-
-        const historyRef = doc(
-          collection(db, "users", user.uid, "transactions")
-        );
-
-        transaction.set(historyRef, {
-          type: "upgrade",
-          description: "Upgrade mesin ke Level " + newLevel,
-          amount: -cost,
-          createdAt: serverTimestamp()
-        });
-
-        return {
-          coins: newCoins,
-          level: newLevel
-        };
+      if (!snapshot.exists()) {
+        throw new Error("Data pengguna tidak ditemukan.");
       }
-    );
+
+      const data = snapshot.data();
+      const currentCoins = Number(data.coins) || 0;
+      const currentLevel = Number(data.machineLevel) || 1;
+
+      if (Number(data.miningStartedAt) > 0) {
+        throw new Error("Selesaikan mining sebelum upgrade.");
+      }
+
+      if (currentLevel >= MAX_MACHINE_LEVEL) {
+        throw new Error("Level sudah maksimum.");
+      }
+
+      const cost = getUpgradeCost(currentLevel);
+
+      if (currentCoins < cost) {
+        throw new Error(
+          `Saldo tidak cukup. Dibutuhkan ${cost} CMC.`
+        );
+      }
+
+      const newLevel = currentLevel + 1;
+      const newCoins = currentCoins - cost;
+
+      transaction.update(userRef, {
+        coins: newCoins,
+        machineLevel: newLevel,
+        updatedAt: serverTimestamp()
+      });
+
+      const historyRef = doc(
+        collection(db, "users", user.uid, "transactions")
+      );
+
+      transaction.set(historyRef, {
+        type: "upgrade",
+        description: "Upgrade mesin ke Level " + newLevel,
+        amount: -cost,
+        createdAt: serverTimestamp()
+      });
+
+      return { coins: newCoins, level: newLevel };
+    });
 
     if (currentUser?.uid !== user.uid) return;
 
@@ -853,44 +813,41 @@ async function claimDailyReward() {
   checkinButton.disabled = true;
 
   try {
-    const result = await runTransaction(
-      db,
-      async transaction => {
-        const snapshot = await transaction.get(userRef);
+    const result = await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(userRef);
 
-        if (!snapshot.exists()) {
-          throw new Error("Data pengguna tidak ditemukan.");
-        }
-
-        const data = snapshot.data();
-
-        if (data.lastCheckin === today) {
-          throw new Error("Kamu sudah check-in hari ini!");
-        }
-
-        const newCoins =
-          (Number(data.coins) || 0) + CHECKIN_REWARD;
-
-        transaction.update(userRef, {
-          coins: newCoins,
-          lastCheckin: today,
-          updatedAt: serverTimestamp()
-        });
-
-        const historyRef = doc(
-          collection(db, "users", user.uid, "transactions")
-        );
-
-        transaction.set(historyRef, {
-          type: "checkin",
-          description: "Hadiah Daily Check-in",
-          amount: CHECKIN_REWARD,
-          createdAt: serverTimestamp()
-        });
-
-        return newCoins;
+      if (!snapshot.exists()) {
+        throw new Error("Data pengguna tidak ditemukan.");
       }
-    );
+
+      const data = snapshot.data();
+
+      if (data.lastCheckin === today) {
+        throw new Error("Kamu sudah check-in hari ini!");
+      }
+
+      const newCoins =
+        (Number(data.coins) || 0) + CHECKIN_REWARD;
+
+      transaction.update(userRef, {
+        coins: newCoins,
+        lastCheckin: today,
+        updatedAt: serverTimestamp()
+      });
+
+      const historyRef = doc(
+        collection(db, "users", user.uid, "transactions")
+      );
+
+      transaction.set(historyRef, {
+        type: "checkin",
+        description: "Hadiah Daily Check-in",
+        amount: CHECKIN_REWARD,
+        createdAt: serverTimestamp()
+      });
+
+      return newCoins;
+    });
 
     if (currentUser?.uid !== user.uid) return;
 
@@ -953,9 +910,7 @@ async function updateMissionDisplay() {
   const user = currentUser;
 
   try {
-    const snapshot = await getDoc(
-      doc(db, "users", user.uid)
-    );
+    const snapshot = await getDoc(doc(db, "users", user.uid));
 
     if (!snapshot.exists()) return;
     if (currentUser?.uid !== user.uid) return;
@@ -1028,66 +983,63 @@ async function claimMission(type) {
   button.disabled = true;
 
   try {
-    const result = await runTransaction(
-      db,
-      async transaction => {
-        const snapshot = await transaction.get(userRef);
+    const result = await runTransaction(db, async transaction => {
+      const snapshot = await transaction.get(userRef);
 
-        if (!snapshot.exists()) {
-          throw new Error("Data pengguna tidak ditemukan.");
-        }
-
-        const data = snapshot.data();
-
-        let field;
-        let amount;
-
-        if (type === "login") {
-          field = "loginMissionClaimedDate";
-          amount = LOGIN_MISSION_REWARD;
-
-          if (data[field] === today) {
-            throw new Error("Misi login sudah diklaim.");
-          }
-
-        } else {
-          field = "miningMissionClaimedDate";
-          amount = MINING_MISSION_REWARD;
-
-          if (data.miningMissionAvailableDate !== today) {
-            throw new Error("Selesaikan mining terlebih dahulu.");
-          }
-
-          if (data[field] === today) {
-            throw new Error("Misi mining sudah diklaim.");
-          }
-        }
-
-        const newCoins =
-          (Number(data.coins) || 0) + amount;
-
-        transaction.update(userRef, {
-          coins: newCoins,
-          [field]: today,
-          updatedAt: serverTimestamp()
-        });
-
-        const historyRef = doc(
-          collection(db, "users", user.uid, "transactions")
-        );
-
-        transaction.set(historyRef, {
-          type: "mission",
-          description: type === "login"
-            ? "Hadiah Misi Login"
-            : "Hadiah Misi Mining",
-          amount,
-          createdAt: serverTimestamp()
-        });
-
-        return { coins: newCoins, amount };
+      if (!snapshot.exists()) {
+        throw new Error("Data pengguna tidak ditemukan.");
       }
-    );
+
+      const data = snapshot.data();
+
+      let field;
+      let amount;
+
+      if (type === "login") {
+        field = "loginMissionClaimedDate";
+        amount = LOGIN_MISSION_REWARD;
+
+        if (data[field] === today) {
+          throw new Error("Misi login sudah diklaim.");
+        }
+
+      } else {
+        field = "miningMissionClaimedDate";
+        amount = MINING_MISSION_REWARD;
+
+        if (data.miningMissionAvailableDate !== today) {
+          throw new Error("Selesaikan mining terlebih dahulu.");
+        }
+
+        if (data[field] === today) {
+          throw new Error("Misi mining sudah diklaim.");
+        }
+      }
+
+      const newCoins =
+        (Number(data.coins) || 0) + amount;
+
+      transaction.update(userRef, {
+        coins: newCoins,
+        [field]: today,
+        updatedAt: serverTimestamp()
+      });
+
+      const historyRef = doc(
+        collection(db, "users", user.uid, "transactions")
+      );
+
+      transaction.set(historyRef, {
+        type: "mission",
+        description: type === "login"
+          ? "Hadiah Misi Login"
+          : "Hadiah Misi Mining",
+        amount,
+        createdAt: serverTimestamp()
+      });
+
+      return { coins: newCoins, amount };
+    });
 
     if (currentUser?.uid !== user.uid) return;
 
@@ -1124,146 +1076,13 @@ miningMissionButton?.addEventListener(
 );
 
 // ==========================================
-// 15. REFERRAL PROGRAM - DIPERBAIKI
-// ==========================================
-
-function generateReferralCode(uid) {
-  return "CMC" + uid.substring(0, 8).toUpperCase();
-}
-
-async function setupReferral(user) {
-  if (!user) return;
-
-  if (referralCodeElement) {
-    referralCodeElement.textContent = "Memuat kode...";
-  }
-
-  if (copyReferralButton) {
-    copyReferralButton.disabled = true;
-  }
-
-  setReferralMessage("Menyiapkan kode referral...");
-
-  try {
-    const userRef = doc(db, "users", user.uid);
-    const snapshot = await getDoc(userRef);
-
-    if (!snapshot.exists()) {
-      throw new Error("Data akun tidak ditemukan.");
-    }
-
-    const data = snapshot.data();
-
-    let code = data.referralCode;
-
-    if (!code) {
-      code = generateReferralCode(user.uid);
-
-      await setDoc(userRef, {
-        referralCode: code,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-    }
-
-    const referralRef = doc(db, "referralCodes", code);
-    const referralSnapshot = await getDoc(referralRef);
-
-    if (!referralSnapshot.exists()) {
-      await setDoc(referralRef, {
-        uid: user.uid,
-        code: code,
-        createdAt: serverTimestamp()
-      });
-
-    } else if (referralSnapshot.data().uid !== user.uid) {
-      throw new Error("Kode referral digunakan akun lain.");
-    }
-
-    if (currentUser?.uid !== user.uid) return;
-
-    if (referralCodeElement) {
-      referralCodeElement.textContent = code;
-    }
-
-    if (copyReferralButton) {
-      copyReferralButton.disabled = false;
-    }
-
-    setReferralMessage("Bagikan kode ini kepada teman Anda.");
-
-    // Tidak melakukan query ke seluruh koleksi users.
-    // Ini mencegah permission-denied pada Firestore.
-    if ($("referralCount")) {
-      $("referralCount").textContent =
-        "Total teman yang diundang: belum tersedia";
-    }
-
-  } catch (error) {
-    console.error("Referral error:", error);
-
-    if (currentUser?.uid !== user.uid) return;
-
-    if (referralCodeElement) {
-      referralCodeElement.textContent = "Gagal memuat kode";
-    }
-
-    if (copyReferralButton) {
-      copyReferralButton.disabled = true;
-    }
-
-    setReferralMessage(
-      error.code === "permission-denied"
-        ? "Akses referral ditolak. Periksa Firestore Rules."
-        : error.message || "Gagal memuat kode referral."
-    );
-  }
-}
-
-async function copyReferralCode() {
-  if (!currentUser) return;
-
-  const code = referralCodeElement?.textContent || "";
-
-  if (
-    !code ||
-    code.startsWith("Gagal") ||
-    code.startsWith("Memuat") ||
-    code.startsWith("Login")
-  ) {
-    setReferralMessage("Kode referral belum tersedia.");
-    return;
-  }
-
-  try {
-    await navigator.clipboard.writeText(code);
-
-    setReferralMessage("Kode berhasil disalin: " + code);
-
-  } catch (error) {
-    console.error("Clipboard error:", error);
-
-    setReferralMessage(
-      "Salin kode secara manual: " + code
-    );
-  }
-}
-
-copyReferralButton?.addEventListener(
-  "click",
-  copyReferralCode
-);
-
-// ==========================================
-// 16. REGISTRASI
+// 15. REGISTRASI TANPA REFERRAL
 // ==========================================
 
 registerButton?.addEventListener("click", async () => {
   const name = displayNameInput?.value.trim() || "";
   const email = emailInput?.value.trim() || "";
   const password = passwordInput?.value || "";
-
-  const enteredReferral =
-    referralInput?.value.trim().toUpperCase() || "";
 
   if (!name || !email || !password) {
     setMessage("Lengkapi nama, email, dan password.");
@@ -1279,24 +1098,6 @@ registerButton?.addEventListener("click", async () => {
   setMessage("Membuat akun...");
 
   try {
-    let inviterUid = "";
-
-    if (enteredReferral) {
-      const referralSnapshot = await getDoc(
-        doc(db, "referralCodes", enteredReferral)
-      );
-
-      if (!referralSnapshot.exists()) {
-        throw new Error("Kode referral tidak ditemukan.");
-      }
-
-      inviterUid = referralSnapshot.data().uid || "";
-
-      if (!inviterUid) {
-        throw new Error("Pemilik referral tidak valid.");
-      }
-    }
-
     const result = await createUserWithEmailAndPassword(
       auth,
       email,
@@ -1304,7 +1105,6 @@ registerButton?.addEventListener("click", async () => {
     );
 
     const user = result.user;
-    const code = generateReferralCode(user.uid);
 
     await setDoc(doc(db, "users", user.uid), {
       uid: user.uid,
@@ -1321,9 +1121,6 @@ registerButton?.addEventListener("click", async () => {
       miningStartedAt: null,
       miningRateAtStart: null,
 
-      referralCode: code,
-      referredBy: inviterUid,
-
       loginMissionClaimedDate: "",
       miningMissionAvailableDate: "",
       miningMissionClaimedDate: "",
@@ -1331,14 +1128,7 @@ registerButton?.addEventListener("click", async () => {
       createdAt: serverTimestamp()
     });
 
-    await setDoc(doc(db, "referralCodes", code), {
-      uid: user.uid,
-      code: code,
-      createdAt: serverTimestamp()
-    });
-
     if (passwordInput) passwordInput.value = "";
-    if (referralInput) referralInput.value = "";
 
     setMessage(
       "Pendaftaran berhasil! Selamat datang di CryptoMine."
@@ -1354,7 +1144,7 @@ registerButton?.addEventListener("click", async () => {
 });
 
 // ==========================================
-// 17. LOGIN
+// 16. LOGIN
 // ==========================================
 
 loginButton?.addEventListener("click", async () => {
@@ -1385,7 +1175,7 @@ loginButton?.addEventListener("click", async () => {
 });
 
 // ==========================================
-// 18. LOGOUT
+// 17. LOGOUT
 // ==========================================
 
 logoutButton?.addEventListener("click", async () => {
@@ -1409,7 +1199,7 @@ logoutButton?.addEventListener("click", async () => {
 });
 
 // ==========================================
-// 19. LOAD DATA PENGGUNA
+// 18. LOAD DATA PENGGUNA
 // ==========================================
 
 async function loadUserStats(uid) {
@@ -1424,8 +1214,6 @@ async function loadUserStats(uid) {
     if (currentUser?.uid !== uid) return;
 
     if (!snapshot.exists()) {
-      const code = generateReferralCode(uid);
-
       await setDoc(userRef, {
         uid,
         email: user.email || "",
@@ -1441,9 +1229,6 @@ async function loadUserStats(uid) {
         miningStartedAt: null,
         miningRateAtStart: null,
 
-        referralCode: code,
-        referredBy: "",
-
         loginMissionClaimedDate: "",
         miningMissionAvailableDate: "",
         miningMissionClaimedDate: "",
@@ -1452,15 +1237,6 @@ async function loadUserStats(uid) {
       });
 
       if (currentUser?.uid !== uid) return;
-
-      await setDoc(
-        doc(db, "referralCodes", code),
-        {
-          uid,
-          code,
-          createdAt: serverTimestamp()
-        }
-      );
 
       coins = 0;
       total = 0;
@@ -1511,7 +1287,6 @@ async function loadUserStats(uid) {
     updateCheckinDisplay();
 
     await updateMissionDisplay();
-    await setupReferral(user);
     await updateProfileDisplay();
     await loadTransactionHistory();
 
@@ -1528,12 +1303,10 @@ async function loadUserStats(uid) {
 }
 
 // ==========================================
-// 20. STATUS LOGIN
+// 19. STATUS LOGIN
 // ==========================================
 
 onAuthStateChanged(auth, async user => {
-  const version = ++authVersion;
-
   clearMiningTimer();
   resetUserData();
 
@@ -1576,22 +1349,6 @@ onAuthStateChanged(auth, async user => {
       checkinButton.textContent = "Klaim";
     }
 
-    if (referralCodeElement) {
-      referralCodeElement.textContent =
-        "Login untuk melihat kode";
-    }
-
-    if (copyReferralButton) {
-      copyReferralButton.disabled = true;
-    }
-
-    setReferralMessage("Login untuk melihat kode referral.");
-
-    if ($("referralCount")) {
-      $("referralCount").textContent =
-        "Total teman yang diundang: 0";
-    }
-
     if (transactionList) {
       transactionList.replaceChildren();
 
@@ -1612,12 +1369,10 @@ onAuthStateChanged(auth, async user => {
 
     await updateMissionDisplay();
   }
-
-  if (version !== authVersion) return;
 });
 
 // ==========================================
-// 21. MENU UTAMA
+// 20. MENU UTAMA
 // ==========================================
 
 function scrollToSection(id) {
@@ -1650,11 +1405,6 @@ $("menuMissions")?.addEventListener(
   () => scrollToSection("missionsSection")
 );
 
-$("menuReferral")?.addEventListener(
-  "click",
-  () => scrollToSection("referralSection")
-);
-
 $("menuPremium")?.addEventListener(
   "click",
   () => openFeature("Premium")
@@ -1666,7 +1416,7 @@ $("menuWallet")?.addEventListener(
 );
 
 // ==========================================
-// 22. NAVIGASI BAWAH
+// 21. NAVIGASI BAWAH
 // ==========================================
 
 function setActiveNav(activeId) {
@@ -1704,10 +1454,10 @@ $("navProfile")?.addEventListener("click", () => {
 });
 
 // ==========================================
-// 23. MULAI APLIKASI
+// 22. MULAI APLIKASI
 // ==========================================
 
 updateDashboard();
 stopMining("Memeriksa akun...");
 
-console.log("CryptoMine berhasil dimuat!");
+console.log("CryptoMine berhasil dimuat tanpa referral!");

@@ -1,3 +1,5 @@
+import { getToken } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js";
 
 import { initializeApp } from
 "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -40,3 +42,14 @@ export const appCheck = initializeAppCheck(app, {
 // Inisialisasi layanan Firebase
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+
+// Pemeriksaan sementara App Check
+getToken(appCheck, false)
+  .then((result) => {
+    console.log("APPCHECK TOKEN BERHASIL");
+    console.log("Token tersedia:", !!result.token);
+  })
+  .catch((error) => {
+    console.error("APPCHECK GAGAL:", error);
+  });

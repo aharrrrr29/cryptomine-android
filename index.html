@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080d18">
+  <meta name="description" content="CryptoMine Virtual Coin Dashboard">
   <title>CryptoMine</title>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -61,14 +62,14 @@
     <section class="welcome">
       <p>WELCOME BACK</p>
       <h1 id="welcomeName">Halo, Miner! 👋</h1>
-      <span>Siap mendapatkan koin hari ini?</span>
+      <span>Selamat datang di CryptoMine.</span>
     </section>
 
     <!-- SALDO -->
     <section class="balance-card">
       <div class="balance-heading">
         <span>Total CryptoCoin</span>
-        <span class="live">● LIVE</span>
+        <span class="live">● VIRTUAL</span>
       </div>
 
       <h1 id="coinBalance">0.0000</h1>
@@ -77,11 +78,11 @@
       <div class="balance-footer">
         <div>
           <small>Mining Status</small>
-          <strong id="miningStatus">Belum login</strong>
+          <strong id="miningStatus">Dinonaktifkan</strong>
         </div>
         <div>
           <small>Mining Speed</small>
-          <strong id="miningSpeed">1 CMC/jam</strong>
+          <strong id="miningSpeed">Terkunci</strong>
         </div>
       </div>
     </section>
@@ -109,18 +110,20 @@
       </div>
 
       <div class="mining-card">
-        <div class="machine">🖥️</div>
+        <div class="machine">🔒</div>
         <h3>Basic Mining Machine</h3>
-        <p>Mesin virtual CryptoMine</p>
+        <p>Fitur mining sedang dinonaktifkan sementara.</p>
 
         <div class="progress">
           <div id="miningProgress"></div>
         </div>
 
-        <p id="miningTimer">Siap untuk memulai mining</p>
+        <p id="miningTimer">Mining dikunci sementara.</p>
 
         <button type="button" id="mineButton"
-          class="primary-btn">⚡ MULAI MINING</button>
+          class="primary-btn" disabled>
+          🔒 MINING DINONAKTIFKAN
+        </button>
       </div>
     </section>
 
@@ -132,28 +135,32 @@
       </div>
 
       <div class="mining-card">
-        <div class="machine">⚙️</div>
+        <div class="machine">🔒</div>
         <h3>Mining Machine Upgrade</h3>
-        <p>Tingkatkan kemampuan mesin mining Anda.</p>
+        <p>Fitur upgrade dinonaktifkan sementara.</p>
 
-        <h1 id="machineLevel">Level 1</h1>
+        <h1 id="machineLevel">Level terkunci</h1>
 
         <p>Kecepatan:
-          <strong id="machineRate">1 CMC/jam</strong>
+          <strong id="machineRate">Terkunci</strong>
         </p>
 
         <p>Biaya upgrade:
-          <strong id="upgradeCost">10 CMC</strong>
+          <strong id="upgradeCost">Tidak tersedia</strong>
         </p>
 
         <button type="button" id="upgradeButton"
-          class="primary-btn">🚀 UPGRADE SEKARANG</button>
+          class="primary-btn" disabled>
+          🔒 UPGRADE DINONAKTIFKAN
+        </button>
 
-        <p id="upgradeMessage">Saldo Anda: 0.0000 CMC</p>
+        <p id="upgradeMessage">
+          Upgrade belum tersedia.
+        </p>
 
         <hr>
         <h3>Daftar Level Mesin</h3>
-        <p>Tingkatkan mesin untuk mendapatkan kecepatan mining lebih tinggi.</p>
+        <p>Fitur level mesin sedang dikunci.</p>
         <div id="machineLevelList"></div>
       </div>
     </section>
@@ -168,12 +175,14 @@
       <div class="reward-card">
         <div>
           <h3>Daily Check-in</h3>
-          <p>Bonus harian untuk miner aktif.</p>
-          <strong>+0.1000 CMC</strong>
+          <p>Klaim reward sedang dinonaktifkan.</p>
+          <strong>Reward terkunci</strong>
         </div>
 
         <button type="button" id="checkinButton"
-          class="secondary-btn" disabled>Klaim</button>
+          class="secondary-btn" disabled>
+          🔒 DINONAKTIFKAN
+        </button>
       </div>
     </section>
 
@@ -185,27 +194,35 @@
       </div>
 
       <div class="mining-card">
-        <div class="machine">📅</div>
+        <div class="machine">🔒</div>
         <h3>Misi Login Harian</h3>
-        <p>Login setiap hari dan dapatkan hadiah.</p>
-        <strong>+0.0500 CMC</strong>
+        <p>Hadiah misi sedang dinonaktifkan.</p>
+        <strong>Reward terkunci</strong>
 
         <button type="button" id="loginMissionButton"
-          class="primary-btn" disabled>KLAIM MISI</button>
+          class="primary-btn" disabled>
+          🔒 DINONAKTIFKAN
+        </button>
 
-        <p id="loginMissionStatus">Silakan login terlebih dahulu.</p>
+        <p id="loginMissionStatus">
+          Misi login dikunci sementara.
+        </p>
       </div>
 
       <div class="mining-card">
-        <div class="machine">⛏️</div>
+        <div class="machine">🔒</div>
         <h3>Misi Selesaikan Mining</h3>
-        <p>Selesaikan satu sesi mining untuk mendapatkan hadiah.</p>
-        <strong>+0.2000 CMC</strong>
+        <p>Fitur misi mining sedang dinonaktifkan.</p>
+        <strong>Reward terkunci</strong>
 
         <button type="button" id="miningMissionButton"
-          class="primary-btn" disabled>KLAIM MISI</button>
+          class="primary-btn" disabled>
+          🔒 DINONAKTIFKAN
+        </button>
 
-        <p id="miningMissionStatus">Selesaikan mining terlebih dahulu.</p>
+        <p id="miningMissionStatus">
+          Misi mining dikunci sementara.
+        </p>
       </div>
     </section>
 
@@ -221,7 +238,9 @@
         <p>Catatan aktivitas saldo CryptoMine Anda.</p>
 
         <div id="transactionHistoryList">
-          <p id="transactionEmpty">Belum ada riwayat transaksi.</p>
+          <p id="transactionEmpty">
+            Belum ada riwayat transaksi.
+          </p>
         </div>
       </div>
     </section>
@@ -260,11 +279,11 @@
         </button>
 
         <button type="button" class="menu-item" id="menuUpgrade">
-          🚀 <small>Upgrade</small>
+          🔒 <small>Upgrade</small>
         </button>
 
         <button type="button" class="menu-item" id="menuMissions">
-          🎯 <small>Missions</small>
+          🔒 <small>Missions</small>
         </button>
 
         <button type="button" class="menu-item" id="menuPremium">
@@ -286,11 +305,11 @@
     </button>
 
     <button type="button" id="navMining">
-      ⛏️ <small>Mining</small>
+      🔒 <small>Mining</small>
     </button>
 
     <button type="button" id="navRewards">
-      🎁 <small>Rewards</small>
+      🔒 <small>Rewards</small>
     </button>
 
     <button type="button" id="navProfile">

@@ -22,7 +22,7 @@ import {
 
 /* =====================================
    CRYPTOMINE MODE A
-   SALDO TERKUNCI
+   SALDO DAN REWARD TERKUNCI
 ===================================== */
 
 const MAX_HISTORY = 20;
@@ -30,10 +30,6 @@ const MAX_HISTORY = 20;
 let currentUser = null;
 let userData = null;
 let isProcessing = false;
-
-/* =====================================
-   HTML ELEMENT HELPER
-===================================== */
 
 const $ = (id) => document.getElementById(id);
 
@@ -51,7 +47,8 @@ function setMessage(id, message, isError = false) {
 }
 
 function formatCMC(value) {
-  return Number(value || 0).toFixed(2);
+  const number = Number(value || 0);
+  return (Number.isFinite(number) ? number : 0).toFixed(4);
 }
 
 function showError(error) {
@@ -72,7 +69,6 @@ function showError(error) {
     "Terjadi kesalahan.";
 
   setMessage("authMessage", message, true);
-  setMessage("upgradeMessage", message, true);
 }
 
 /* =====================================
@@ -81,18 +77,17 @@ function showError(error) {
 
 function userRef(uid = currentUser?.uid) {
   if (!uid) throw new Error("Pengguna belum login.");
-
   return doc(db, "users", uid);
 }
 
 function transactionRef(uid = currentUser?.uid) {
   if (!uid) throw new Error("Pengguna belum login.");
-
   return collection(db, "users", uid, "transactions");
 }
 
 /* =====================================
-   CREATE USER PROFILE
+   CREATE INITIAL PROFILE
+   HANYA SAAT REGISTRASI
 ===================================== */
 
 async function createUserProfile(user, displayName = "") {
@@ -133,58 +128,73 @@ async function createUserProfile(user, displayName = "") {
 }
 
 /* =====================================
+   AUTH UI
+===================================== */
+
+function updateAuthUI(user) {
+  const authSection = $("authSection");
+
+  if (authSection) {
+    authSection.style.display = "";
+  }
+
+  const loggedIn = Boolean(user);
+
+  if ($("displayName")) {
+    $("displayName").hidden = loggedIn;
+  }
+
+  if ($("registerButton")) {
+    $("registerButton").hidden = loggedIn;
+  }
+
+  if ($("loginButton")) {
+    $("loginButton").hidden = loggedIn;
+  }
+
+  if ($("logoutButton")) {
+    $("logoutButton").hidden = !loggedIn;
+  }
+
+  setText(
+    "authTitle",
+    loggedIn ? "Akun CryptoMine" : "Daftar Akun"
+  );
+}
+
+/* =====================================
    REGISTER
 ===================================== */
 
 async function register() {
   if (isProcessing) return;
 
-  const displayName =
-    $("displayName")?.value.trim() || "";
-
-  const email =
-    $("email")?.value.trim() || "";
-
-  const password =
-    $("password")?.value || "";
+  const displayName = $("displayName")?.value.trim() || "";
+  const email = $("email")?.value.trim() || "";
+  const password = $("password")?.value || "";
 
   if (!displayName || !email || !password) {
-    setMessage(
-      "authMessage",
-      "Isi nama, email, dan password.",
-      true
-    );
+    setMessage("authMessage", "Isi nama, email, dan password.", true);
     return;
   }
 
   if (password.length < 6) {
-    setMessage(
-      "authMessage",
-      "Password minimal 6 karakter.",
-      true
-    );
+    setMessage("authMessage", "Password minimal 6 karakter.", true);
     return;
   }
 
   isProcessing = true;
 
   try {
-    const result =
-      await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-
-    await createUserProfile(
-      result.user,
-      displayName
+    const result = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
     );
 
-    setMessage(
-      "authMessage",
-      "Registrasi berhasil."
-    );
+    await createUserProfile(result.user, displayName);
+
+    setMessage("authMessage", "Registrasi dan pembuatan profil berhasil.");
 
   } catch (error) {
     showError(error);
@@ -201,34 +211,19 @@ async function register() {
 async function login() {
   if (isProcessing) return;
 
-  const email =
-    $("email")?.value.trim() || "";
-
-  const password =
-    $("password")?.value || "";
+  const email = $("email")?.value.trim() || "";
+  const password = $("password")?.value || "";
 
   if (!email || !password) {
-    setMessage(
-      "authMessage",
-      "Masukkan email dan password.",
-      true
-    );
+    setMessage("authMessage", "Masukkan email dan password.", true);
     return;
   }
 
   isProcessing = true;
 
   try {
-    await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
-    setMessage(
-      "authMessage",
-      "Login berhasil."
-    );
+    await signInWithEmailAndPassword(auth, email, password);
+    setMessage("authMessage", "Login berhasil.");
 
   } catch (error) {
     showError(error);
@@ -243,38 +238,36 @@ async function login() {
 ===================================== */
 
 async function logout() {
+  if (isProcessing) return;
+
+  isProcessing = true;
+
   try {
     await signOut(auth);
-
-    currentUser = null;
-    userData = null;
-
-    setMessage(
-      "authMessage",
-      "Berhasil logout."
-    );
+    setMessage("authMessage", "Berhasil logout.");
 
   } catch (error) {
     showError(error);
+
+  } finally {
+    isProcessing = false;
   }
 }
 
 /* =====================================
    LOAD USER DATA
+   HANYA MEMBACA FIRESTORE
 ===================================== */
 
 async function loadUserStats() {
   if (!currentUser) return;
 
   try {
-    await createUserProfile(currentUser);
-
-    const snapshot =
-      await getDoc(userRef());
+    const snapshot = await getDoc(userRef());
 
     if (!snapshot.exists()) {
       throw new Error(
-        "Profil pengguna tidak ditemukan."
+        "Profil pengguna tidak ditemukan. Hubungi administrator."
       );
     }
 
@@ -296,121 +289,54 @@ async function loadUserStats() {
 function renderDashboard() {
   if (!userData) return;
 
-  const coins =
-    Number(userData.coins || 0);
+  const coins = Number(userData.coins || 0);
+  const total = Number(userData.totalMining || 0);
+  const reward = Number(userData.reward || 0);
+  const level = Number(userData.machineLevel || 1);
 
-  const total =
-    Number(userData.totalMining || 0);
+  setText("coinBalance", formatCMC(coins));
+  setText("totalMining", formatCMC(total));
+  setText("rewardBalance", formatCMC(reward));
 
-  const reward =
-    Number(userData.reward || 0);
-
-  const level =
-    Number(userData.machineLevel || 1);
-
-  setText(
-    "coinBalance",
-    formatCMC(coins)
-  );
+  setText("machineLevel", "Level " + level);
 
   setText(
-    "totalMining",
-    formatCMC(total)
+    "welcomeName",
+    "Halo, " + (userData.displayName || "Miner") + "! 👋"
   );
 
-  setText(
-    "rewardBalance",
-    formatCMC(reward)
-  );
+  setText("profileName", userData.displayName || "CryptoMiner");
+  setText("profileEmail", currentUser?.email || "");
+  setText("profileUid", currentUser?.uid || "");
 
-  setText(
-    "machineLevel",
-    level
-  );
-
-  setText(
-    "profileName",
-    userData.displayName || "CryptoMiner"
-  );
-
-  setText(
-    "profileEmail",
-    currentUser?.email || ""
-  );
-
-  setText(
-    "profileUid",
-    currentUser?.uid || ""
-  );
-
-  setText(
-    "machineRate",
-    "Mining dinonaktifkan"
-  );
-
-  setText(
-    "miningSpeed",
-    "Mining dinonaktifkan"
-  );
-
-  setText(
-    "upgradeCost",
-    "Sementara dinonaktifkan"
-  );
+  setText("machineRate", "Mining dinonaktifkan");
+  setText("miningSpeed", "Terkunci");
+  setText("upgradeCost", "Tidak tersedia");
 
   renderLockedFeatures();
 }
 
 /* =====================================
-   MODE A - LOCKED FEATURES
+   MODE A - LOCK ALL REWARDS
 ===================================== */
 
-function lockedMessage() {
-  const message =
-    "Fitur sementara dinonaktifkan demi perlindungan saldo CMC.";
-
-  setMessage(
-    "authMessage",
-    message,
-    true
-  );
-
-  setMessage(
-    "upgradeMessage",
-    message,
-    true
-  );
-}
-
-function disableButton(id, text) {
+function disableButton(id, label) {
   const element = $(id);
 
   if (!element) return;
 
   element.disabled = true;
-  element.textContent = text;
+  element.textContent = label;
 }
 
 function renderLockedFeatures() {
-  setText(
-    "miningStatus",
-    "Mining dinonaktifkan sementara"
-  );
+  setText("miningStatus", "Dinonaktifkan sementara");
+  setText("miningTimer", "Mining dikunci sementara");
 
-  setText(
-    "miningTimer",
-    "00:00:00"
-  );
+  setText("loginMissionStatus", "Misi dikunci sementara");
+  setText("miningMissionStatus", "Misi dikunci sementara");
 
-  setText(
-    "loginMissionStatus",
-    "Dinonaktifkan sementara"
-  );
-
-  setText(
-    "miningMissionStatus",
-    "Dinonaktifkan sementara"
-  );
+  setText("upgradeMessage", "Upgrade dinonaktifkan sementara.");
 
   const progress = $("miningProgress");
 
@@ -418,41 +344,27 @@ function renderLockedFeatures() {
     progress.style.width = "0%";
   }
 
-  disableButton(
-    "mineButton",
-    "Mining Dinonaktifkan"
-  );
-
-  disableButton(
-    "upgradeButton",
-    "Upgrade Dinonaktifkan"
-  );
-
-  disableButton(
-    "checkinButton",
-    "Check-in Dinonaktifkan"
-  );
-
-  disableButton(
-    "loginMissionButton",
-    "Misi Dinonaktifkan"
-  );
-
-  disableButton(
-    "miningMissionButton",
-    "Misi Dinonaktifkan"
-  );
+  disableButton("mineButton", "🔒 MINING DINONAKTIFKAN");
+  disableButton("upgradeButton", "🔒 UPGRADE DINONAKTIFKAN");
+  disableButton("checkinButton", "🔒 CHECK-IN DINONAKTIFKAN");
+  disableButton("loginMissionButton", "🔒 MISI DINONAKTIFKAN");
+  disableButton("miningMissionButton", "🔒 MISI DINONAKTIFKAN");
 }
 
 /* =====================================
    DISABLED ACTIONS
+   TIDAK ADA PENAMBAHAN SALDO
 ===================================== */
 
-function startMining() {
-  lockedMessage();
+function lockedMessage() {
+  setMessage(
+    "authMessage",
+    "Fitur dinonaktifkan demi perlindungan saldo CMC.",
+    true
+  );
 }
 
-function completeMining() {
+function startMining() {
   lockedMessage();
 }
 
@@ -470,13 +382,13 @@ function claimMission() {
 
 /* =====================================
    TRANSACTION HISTORY
+   READ ONLY
 ===================================== */
 
 async function loadTransactionHistory() {
   if (!currentUser) return;
 
-  const container =
-    $("transactionHistoryList");
+  const container = $("transactionHistoryList");
 
   if (!container) return;
 
@@ -487,18 +399,13 @@ async function loadTransactionHistory() {
       limit(MAX_HISTORY)
     );
 
-    const snapshot =
-      await getDocs(historyQuery);
+    const snapshot = await getDocs(historyQuery);
 
     container.replaceChildren();
 
     if (snapshot.empty) {
-      const empty =
-        document.createElement("p");
-
-      empty.textContent =
-        "Belum ada riwayat transaksi.";
-
+      const empty = document.createElement("p");
+      empty.textContent = "Belum ada riwayat transaksi.";
       container.appendChild(empty);
       return;
     }
@@ -506,54 +413,37 @@ async function loadTransactionHistory() {
     snapshot.forEach((item) => {
       const data = item.data();
 
-      const row =
-        document.createElement("div");
+      const row = document.createElement("div");
+      row.className = "transaction-item";
 
-      row.className =
-        "transaction-item";
-
-      const title =
-        document.createElement("span");
-
+      const title = document.createElement("span");
       title.textContent =
-        data.description ||
-        data.type ||
-        "Transaksi";
+        data.description || data.type || "Transaksi";
 
-      const amount =
-        document.createElement("span");
-
-      const value =
-        Number(data.amount || 0);
+      const amount = document.createElement("span");
+      const value = Number(data.amount || 0);
 
       amount.textContent =
         (value > 0 ? "+" : "") +
         formatCMC(value) +
         " CMC";
 
-      const date =
-        document.createElement("small");
+      const date = document.createElement("small");
 
       if (data.createdAt?.toDate) {
-        date.textContent =
-          data.createdAt
-            .toDate()
-            .toLocaleString("id-ID");
+        date.textContent = data.createdAt
+          .toDate()
+          .toLocaleString("id-ID");
       } else {
-        date.textContent =
-          "Waktu tidak tersedia";
+        date.textContent = "Waktu tidak tersedia";
       }
 
       row.append(title, amount, date);
-
       container.appendChild(row);
     });
 
   } catch (error) {
-    console.error(
-      "Riwayat transaksi gagal:",
-      error
-    );
+    console.error("Riwayat transaksi gagal:", error);
 
     container.textContent =
       "Riwayat transaksi gagal dimuat.";
@@ -564,93 +454,66 @@ async function loadTransactionHistory() {
    AUTH STATE
 ===================================== */
 
-onAuthStateChanged(
-  auth,
-  async (user) => {
-    currentUser = user;
-    userData = null;
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+  userData = null;
 
-    if (user) {
-      if ($("authSection")) {
-        $("authSection").style.display =
-          "none";
-      }
+  updateAuthUI(user);
 
-      await loadUserStats();
+  if (user) {
+    await loadUserStats();
 
-    } else {
-      if ($("authSection")) {
-        $("authSection").style.display =
-          "";
-      }
+  } else {
+    setText("coinBalance", "0.0000");
+    setText("totalMining", "0.0000");
+    setText("rewardBalance", "0.0000");
 
-      setText("coinBalance", "0.00");
-      setText("totalMining", "0.00");
-      setText("rewardBalance", "0.00");
+    setText("welcomeName", "Halo, Miner! 👋");
+    setText("profileName", "Nama pengguna");
+    setText("profileEmail", "Belum login");
+    setText("profileUid", "Belum login");
 
-      setText(
-        "miningStatus",
-        "Belum login"
-      );
+    setText("miningStatus", "Belum login");
+    setText("miningSpeed", "Terkunci");
 
-      setText(
-        "miningTimer",
-        "00:00:00"
-      );
+    const container = $("transactionHistoryList");
 
-      if ($("transactionHistoryList")) {
-        $("transactionHistoryList")
-          .textContent =
-          "Login untuk melihat riwayat transaksi.";
-      }
+    if (container) {
+      container.textContent =
+        "Login untuk melihat riwayat transaksi.";
     }
+
+    renderLockedFeatures();
   }
-);
+});
 
 /* =====================================
    BUTTON EVENTS
 ===================================== */
 
-$("registerButton")?.addEventListener(
-  "click",
-  register
-);
+$("registerButton")?.addEventListener("click", register);
+$("loginButton")?.addEventListener("click", login);
+$("logoutButton")?.addEventListener("click", logout);
 
-$("loginButton")?.addEventListener(
-  "click",
-  login
-);
+$("mineButton")?.addEventListener("click", startMining);
+$("upgradeButton")?.addEventListener("click", upgradeMachine);
 
-$("logoutButton")?.addEventListener(
-  "click",
-  logout
-);
-
-$("mineButton")?.addEventListener(
-  "click",
-  startMining
-);
-
-$("upgradeButton")?.addEventListener(
-  "click",
-  upgradeMachine
-);
-
-$("checkinButton")?.addEventListener(
-  "click",
-  claimDailyReward
-);
+$("checkinButton")?.addEventListener("click", claimDailyReward);
 
 $("loginMissionButton")?.addEventListener(
   "click",
-  () => claimMission("login")
+  claimMission
 );
 
 $("miningMissionButton")?.addEventListener(
   "click",
-  () => claimMission("mining")
+  claimMission
 );
 
-console.log(
-  "CryptoMine Mode A berhasil dimuat."
-);
+/* =====================================
+   INITIAL LOCK
+===================================== */
+
+renderLockedFeatures();
+
+console.log("CryptoMine Mode A berhasil dimuat.");

@@ -135,7 +135,11 @@ function updateAuthUI(user) {
   const authSection = $("authSection");
 
   if (authSection) {
-    authSection.style.display = "";
+    authSection.style.setProperty(
+      "display",
+      "block",
+      "important"
+    );
   }
 
   const loggedIn = Boolean(user);
@@ -172,11 +176,14 @@ function updateAuthUI(user) {
   setMessage(
     "authMessage",
     loggedIn
-      ? "Anda sudah login."
+      ? "Anda sudah login. Tekan Logout untuk keluar."
       : "Silakan login atau daftar akun."
   );
 }
 
+
+
+  
 
 /* =====================================
    REGISTER

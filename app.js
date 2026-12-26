@@ -144,6 +144,14 @@ function updateAuthUI(user) {
     $("displayName").hidden = loggedIn;
   }
 
+  if ($("email")) {
+    $("email").hidden = loggedIn;
+  }
+
+  if ($("password")) {
+    $("password").hidden = loggedIn;
+  }
+
   if ($("registerButton")) {
     $("registerButton").hidden = loggedIn;
   }
@@ -158,9 +166,17 @@ function updateAuthUI(user) {
 
   setText(
     "authTitle",
-    loggedIn ? "Akun CryptoMine" : "Daftar Akun"
+    loggedIn ? "Akun CryptoMine" : "Login / Daftar Akun"
+  );
+
+  setMessage(
+    "authMessage",
+    loggedIn
+      ? "Anda sudah login."
+      : "Silakan login atau daftar akun."
   );
 }
+
 
 /* =====================================
    REGISTER
